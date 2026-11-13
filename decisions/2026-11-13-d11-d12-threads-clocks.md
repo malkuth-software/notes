@@ -34,3 +34,19 @@ signature (833 bytes). SHA-256 of the archive:
 signature is unchecked (no gpg on the laptop). tzdata is in the public
 domain (its LICENSE). STXlib takes it with provenance; the update policy is
 still to be proposed.
+
+## The tzdata update policy (later the same day)
+
+Asked whether to adopt sb1's proposal `tools/TZDATA_POLICY.md` (batch 3b):
+
+> Adopt it
+
+Applied: the policy is adopted as written. A new IANA release is taken only
+when its NEWS changes a zone's readings within WallTime's range; each one is
+a download asked of the owner (files, source, sizes); it is unpacked
+read-only in `research/`, copied unmodified with SHA-256s in PROVENANCE.md,
+compiled by `tools/tzcompile.py` (which refuses tables that disagree with
+the full expansion), checked by `tools/tzvectors.py` exhaustively at every
+change point and against zic where available, built on every host family,
+and pinned in one commit titled with the release. The file stops calling
+itself a proposal.
