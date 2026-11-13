@@ -56,3 +56,21 @@ arithmetic rows after phase B, and the distance record states it.
 > power off power on is good. we're doing great on that.
 
 Recorded.
+
+## Updating the root (later the same day)
+
+Asked how the read-only root is updated (sb2's options: 1 A/B slots with
+the loader counting tries; 2 A/B with PID 1 counting plus a watchdog; 3 one
+root plus a staging memory disk):
+
+> A/B, loader counts
+
+Applied: option 1. Two read-only UFS2 root slots, A and B. The Lua loader
+picks the slot from a small file on the ESP, with no C patch. A newly
+written slot is tried, and after 3 failed boots the loader falls back to
+the last good slot. The try count is written before PID 1: in a UEFI
+variable on edk2, and through U-Boot's boot counter on the Pi. That the
+loader at the pin can write the UEFI variable is being checked against the
+source. A boot is good when the supervisor has registered, the init section
+and services have run 60 s without entering the failsafe path, and the
+network is up; the supervisor then marks the slot good on the ESP.
