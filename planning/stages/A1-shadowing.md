@@ -7,7 +7,10 @@ with numbered options and a recommendation, and checks that the design does
 not stand in the way of the post-1.0 move of GUI.Forms release builds to no
 exceptions. Recommendations are this note's; nothing is decided until the
 owner, or the GUI.Forms coordinator for what is theirs, answers. Section 8
-records what has been.
+records what has been. Revised the same day after the decisions, for the
+A1 code (branch `claude/interfaces-a1-boundary`): section 3.1 now detects
+the unwind with a closed-frame marker, and section 3.4 says how frames in
+several modules reach one state.
 
 GUI.Forms facts are read at `491156eac71497fab7c0577187034ce010474eba` (the
 head of PR #482: cp29, cp30 and cp31, 2026-11-13), through git only, in
@@ -98,25 +101,45 @@ to hook the C++ runtime to get it.
 
 ### 3.1 The mechanism that needs no hook
 
-`ShadowFrameScope`'s destructor can tell whether it runs because of an
-exception: `std::uncaught_exceptions()` ([except.uncaught], C++17) is higher
-at destruction than it was at construction. The **innermost** scope
-destroyed by an unwind therefore sees the whole logical stack exactly as it
-was at the throw, before popping its own frame. It copies the stack into the
-thread's pending shadow record (fixed size, no allocation, a few hundred
-stores once per exception) and marks the record as taken for this
-exception, so outer scopes do not overwrite it. In the same destructor it
-can take a native trace: the frames from that scope outward are still
-intact. The gate's `catch` then adds what only a handler can know: the
-exception's type (`__cxa_current_exception_type()`,
-`cxa_exception.cpp:602-613`, same caveat; `typeid` of the caught type
-elsewhere) and its message, and clears the taken mark once the record is
-filed.
+Every shadow frame is opened by a wrapper that owns its scope object:
+`in_shadow_frame(operation, first, second, target, arguments...)`, and each
+gate for its own operation. The wrapper opens the frame, calls the named
+target (no lambda), marks the frame closed, and returns. The scope's
+destructor runs on every way out; one that finds its frame unclosed is
+running in an unwind. The **innermost** unclosed frame an unwind leaves
+therefore sees the whole logical stack as it was at the throw, its own frame
+still on it, and copies it into a new shadow record of its thread (fixed
+size, no allocation, a few hundred stores once per exception) together with
+a native trace: the frames from that scope outward are still intact. It
+marks the record as the thread's pending capture, so the outer frames of the
+same unwind only pop. The gate's `catch` then adds what only a handler can
+know: the exception's type (`__cxa_current_exception_type()`,
+`cxa_exception.cpp:602-613`, same caveat) and its message, and attaches the
+pending capture to the error record it files.
+
+No query of the C++ runtime is made. A first draft compared
+`std::uncaught_exceptions()` ([except.uncaught], C++17) at construction and
+destruction; the GUI.Forms coordinator ruled it out on 2026-11-13: with a
+static C++ runtime per module it counts only the calling module's throws,
+and GUI.Forms' Windows tests showed a frame opened in a library unseen by an
+exception thrown in the executable. The closed mark is a member of the
+scope object on the opener's stack, written by the wrapper that opened it,
+so it is right whichever module threw.
+
+A pending capture stops being current when normal execution resumes, seen
+as the next frame opened (a push counter moves) or the next frame closed
+(the capture is cleared). An exception an ordinary handler consumed
+therefore lends nothing to the next one; an exception thrown from a handler
+before either happens (a translation) keeps the capture of the one it
+translates, which is the throw site that matters. When no frame saw the
+unwind (a throw directly under a gate, or caught by a handler that parks
+it), the capture is taken at the handler and says so (capture point
+"gate").
 
 This is standard C++, works the same on every host, imposes nothing on
-foreign code, and costs one compare per scope exit when no exception is in
-flight. What it cannot trace are the native frames between the throw and the
-innermost shadow scope (inside one library call, the core's own frames).
+foreign code, and costs one store per normal frame exit. What it cannot
+trace are the native frames between the throw and the innermost shadow
+frame (inside one library call, the core's own frames).
 
 ### 3.2 Options (decision S1)
 
@@ -182,6 +205,43 @@ rule the comment relies on) would unwind out with `top_frame` still pointing
 at the dead frame, which the next `find_hook_frame` (`:135-136`) reads. The
 B8 gate (section 5) closes this; a scope guard alone would too.
 
+### 3.4 Several modules, one state
+
+When STXlib is linked into several shared libraries, each has its own copy
+of STXlib's code and, with a static C++ runtime, its own runtime: on Windows
+always, and on ELF and Mach-O once modules hide their symbols (GUI.Forms'
+export lists). No `thread_local`, static, destructor or function body is
+assumed to be shared across modules. All per-thread and per-process state
+(the shadow stack, the pending capture, the shadow records, the ring of
+recent records, the record and shadow sequence counters, the open
+trampoline invocations and the fail-fast reporter) lives in one module, the
+`stxlib_state` shared library, and nowhere else.
+
+A frame opened in module A reaches that state like this: the scope object
+is inline and lives on A's stack; its constructor and destructor call
+`shadow_frame_enter` and `shadow_frame_leave` in A's copy of STXlib; those
+call `stxlib::state::thread_state(layout_version)`, the one exported
+accessor (`__declspec(dllexport)` on Windows, default visibility elsewhere),
+which returns the calling thread's state in `stxlib_state`. A gate in
+module B reads the same state through B's copy and the same accessor. The
+caller passes its `layout_version`; a module built from a different layout
+gets null and fails its requirement at its first access instead of reading
+misplaced fields. Every module is built from one STXlib pin (decision M3),
+so the check guards against a mistake, not a supported mix.
+
+The state is plain data, constant-initialised and trivially destructible, so
+`stxlib_state` needs no thread-exit handling and calls nothing; it links on
+its own. A consumer that is a single module may build it static
+(`STXLIB_STATE_SHARED=OFF`).
+
+The A1 two-module test (`tests/two_module_tests.cpp`) links a shared library
+and an executable, each with its own hidden copy of the boundary. An
+exception thrown in the executable unwinds a frame opened in the library:
+the record the executable's gate files has the frames [executable gate,
+library frame], captured at the throw site. A gate in the library catches an
+exception thrown under an executable frame, and both copies read one shadow
+depth and one record sequence.
+
 ## 4. The shadow record
 
 One record format everywhere: the survey's D14 recommendation (open; used
@@ -237,9 +297,12 @@ The check the track asks for:
 - **The record is the release error record.** Shadowing fills optional
   fields of the same D14 record that results carry after the move; no second
   format to retire.
-- **The scope capture compiles without exceptions.** `std::uncaught_exceptions()`
-  returns zero there and the capture branch is dead; the scope stays as the
-  logical stack's only writer.
+- **The frames work without exceptions.** The closed-frame marker needs
+  nothing from the C++ runtime: compiled without exceptions, every frame is
+  closed by its wrapper before it is left, so no capture is ever taken and
+  the scope stays the logical stack's only writer. The capture code is
+  never reached rather than removed, and the record keeps its frames field
+  for results that want the logical stack at a failure.
 - **Parking becomes plain.** Without exceptions, `run_class_base` returns its
   status and there is nothing to park or rethrow; the record helper of 3.3
   reduces to carrying the record with the status.
@@ -258,7 +321,7 @@ The check the track asks for:
 
 | Step | Where | What |
 |---|---|---|
-| 1 | STXlib (sb1, A1 code) | the record, the gate, the frame scope with capture on unwind, the park-and-restore helper (3.3), trace capture per host family, tests with a planted throw per boundary kind (including a throw under a class-table `base` and a rethrow) and per platform |
+| 1 | STXlib (sb1, A1 code) | the record, the gate, the frame scope with the closed-frame capture, the park-and-restore helper (3.3), trace capture per host family, the `stxlib_state` owner (3.4), tests with a planted throw per boundary kind (including a throw under a class-table `base` and a rethrow) and per platform, and the two-module test |
 | 2 | GUI.Forms, through its coordinator (A2) | the C ABI slots move to the gate (mechanical, 276 sites; `fail_with_current_exception`'s mapping stays as GUI.Forms policy); `ShadowFrameScope` gains the capture or becomes STXlib's; `call_failing_fast` prints the record; the callback gate (B2) and the class-entry gate (B8) |
 | 3 | GUI.Forms C ABI 1.x (S4 decided: option 1) | an additive diagnostics slot that copies out the calling thread's last record (type, frames, trace), landing as an ordinary additive ABI change in a checkpoint, and `Abi.check` attaching it to `GuiFormsException` |
 | 4 | builds | `STXLIB_SHADOW` = `AUTO` (on in Debug and sanitizer builds), as stx_auxlib's allocation tags are |
@@ -267,11 +330,12 @@ The check the track asks for:
 
 | # | Question | Options | Recommendation | Whose | State |
 |---|---|---|---|---|---|
-| S1 | How the throw site is captured (does shadowing unwind) | 1 gate plus innermost-scope capture, no hook; 2 as 1 plus per-platform throw observers; 3 fail fast everywhere; 4 gate catch only | **1**, with 2 later if wanted | the owner | open |
-| S2 | A native client's callback or class-table entry throws into GUI.Forms | 1 the gate catches at the invoke site, records, and fails fast through the fail-fast report; 2 catches, records, and carries on as a callback failure (as the C# bindings' `continue_running`); 3 as today (`std::terminate` for callbacks, an unguarded unwind for class entries; no record) | **1**: a C client cannot throw, so only a C++ client breaking the header's rule reaches it, and it is a defect to show, not recover | the owner, then the GUI.Forms coordinator | open; the GUI.Forms coordinator leans to 1 |
-| S3 | The C++ public API before 1.0 | 1 observe only; 2 catch and convert at exported entries | **1**: 2 changes GUI.Forms' behaviour, which the owner kept out of the pre-1.0 scope | the owner | open |
+| S1 | How the throw site is captured (does shadowing unwind) | 1 gate plus innermost-scope capture, no hook; 2 as 1 plus per-platform throw observers; 3 fail fast everywhere; 4 gate catch only | **1**, with 2 later if wanted | the owner | **decided: 1**, as long as the unwind has reasonable visibility |
+| S2 | A native client's callback or class-table entry throws into GUI.Forms | 1 the gate catches at the invoke site, records, and fails fast through the fail-fast report; 2 catches, records, and carries on as a callback failure (as the C# bindings' `continue_running`); 3 as today (`std::terminate` for callbacks, an unguarded unwind for class entries; no record) | **1**: a C client cannot throw, so only a C++ client breaking the header's rule reaches it, and it is a defect to show, not recover | the owner, then the GUI.Forms coordinator | **decided: 1** (record, fail fast) |
+| S3 | The C++ public API before 1.0 | 1 observe only; 2 catch and convert at exported entries | **1**: 2 changes GUI.Forms' behaviour, which the owner kept out of the pre-1.0 scope | the owner | **decided: 1** |
 | S4 | How the parent developer reads the full record | 1 an additive C ABI diagnostics slot, surfaced on `GuiFormsException`; 2 stderr and the fail-fast report only | 1 | the GUI.Forms coordinator | **decided: 1** (an additive slot on `GuiFormsException`'s path, landing as an ordinary additive ABI change in a checkpoint) |
-| S5 | Trace in release builds | 1 none (type and frames development-only); 2 always | **1**: release builds keep today's cost | the owner | open |
+| S5 | Trace in release builds | 1 none (type and frames development-only); 2 always | **1**: release builds keep today's cost | the owner | **decided: 1** |
 
 The decided entries are as reported by the STXlib coordinator on
-2026-11-13. No A1 code is written until S1, S2, S3 and S5 are answered.
+2026-11-13. The closed-frame detection (3.1) and the single state owner
+(3.4) are the GUI.Forms coordinator's instructions of the same day.
