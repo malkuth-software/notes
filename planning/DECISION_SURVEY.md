@@ -29,6 +29,10 @@ a fact that does not survive is struck and the decision is reopened.
   and the freestanding form are GUI.Forms 2.0.
 - Superseded: D3 and D4 (Genode's licence and toolchain), and D15's
   recommendation (the type boundary now comes before 1.0).
+- Later the same day (`decisions/2026-11-13-succession-and-command.md`):
+  STXlib owns stx_auxlib's succession, GUI.Forms owns the use; the
+  "STD::lib calls in gui.forms" thread is no longer stx_auxlib's owner and
+  is not consulted (this supersedes the note under D1 below).
 - Still open: D5 and D6, now only for the supervisor's own runtime; D8-D14;
   D16; D17; D19 (each download asked at the time). Phase II's design
   questions are listed in FORWARD_PROGRAMME section 7.

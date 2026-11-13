@@ -65,7 +65,9 @@ plan's design, open to the owner. Open choices stay in `DECISION_SURVEY.md`.
   random, locale-free text, calendar). Six-build verification and the 2x
   performance ceiling. STXlib takes over all of it; how the algorithms move
   (into STXlib as modules, or kept as a library STXlib re-exports) is an A0
-  migration note, agreed with stx_auxlib's owner thread.
+  migration note. STXlib owns the succession and GUI.Forms owns the use
+  (owner, `decisions/2026-11-13-succession-and-command.md`); no other thread
+  is consulted.
 - **The allocator ownership-boundary model** (owner, 2026-11-02).
 - **The standard-library divergence audit** (18 findings plus 2) and the
   status-review thread's boundary design (2026-11-13): owned types at the
@@ -210,7 +212,7 @@ Effort is bounded in work units, not wall-clock.
 
 | Stage | Seat | Work | Gate |
 |---|---|---|---|
-| **A0 Pins and facts** | all | Pin FreeBSD (release, toolchain); confirm survey facts with citations; stx_auxlib migration note agreed with its owner thread; GUI.Forms outward-call inventory | pins recorded; each fact cited or struck |
+| **A0 Pins and facts** | all | Pin FreeBSD (release, toolchain); confirm survey facts with citations; stx_auxlib migration note (STXlib's own record, sent to the GUI.Forms coordinator); GUI.Forms outward-call inventory | pins recorded; each fact cited or struck |
 | **A1 Boundary early version** | sb1 | vocabulary, error record, shadowing design then code, call gates, trampolines, ownership tags, interface modules from stx_auxlib | GUI.Forms builds and passes on an integration branch with STXlib for all three deliverables; six-mode matrix; Linux CI; 2x ceiling |
 | **A2 Swap-in** | sb1, integrator, GUI.Forms coordinator | GUI.Forms moves to STXlib (boundary types, platform layer, development-build shadowing) | GUI.Forms main on STXlib before its 1.0 handoff |
 | **A3 Release without exceptions** | sb1, GUI.Forms coordinator | GUI.Forms release builds without exceptions, staged | after GUI.Forms 1.0 |
