@@ -1,0 +1,34 @@
+# Owner decision, 2026-11-13: what "easier to verify" means
+
+Given in chat to the STXlib coordinator on 2026-11-13, after the
+coordinator explained B1-4 (musl 1.2.5's iconv defect as a known-defect
+control) as checking that the tools "catch a real bug". The quoted text is
+the owner's words; the list under it is how the plan applies them, open to
+the owner's correction.
+
+> "easier to verify" is not a premise about the ability to catch errors. it
+> is a premise about the control flow being well matched to verifier tools
+> which must be able to understand the logic. it is a question of the
+> distance of our style to formally verifiable dialects.
+
+Applied:
+- **The house-style thesis** (FORWARD_PROGRAMME section 10;
+  VERIFICATION_PROGRAMME; B1 section 5) is restated: house-style code sits
+  closer to formally verifiable dialects than conventional code, so verifier
+  tools can model its control flow and logic as written. B1 measures that
+  distance. It does not measure how well tools catch defects.
+- **The primary measures** become the distance itself: constructs outside
+  named formally verifiable dialects (seat sb3 proposes the reference
+  dialects with citations, for example the C subsets that seL4's and VST's
+  verification accept, and the subsets the evaluated tools' front ends
+  accept), constructs a tool rejects or models only approximately, and the
+  annotations a proof needs beyond the stated contract. The proved fraction
+  with zero annotations stays as the tool-side expression of the same
+  distance.
+- **Conventional code is the baseline, not a bug source.** libc++ remains
+  the same-language baseline.
+- **B1-4 is dropped:** a known-defect control measures defect detection,
+  which the thesis is not about. Planted mutants and vacuity probes stay, as
+  the check that a proof is not vacuous, not as a thesis measure.
+- **The C baseline** (musl, FreeBSD libc, or none) is put to the owner
+  again with this definition.
