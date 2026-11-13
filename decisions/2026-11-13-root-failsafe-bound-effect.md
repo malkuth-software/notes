@@ -1,0 +1,58 @@
+# Owner decisions, 2026-11-13: the root, failsafe boot, updates; bounded effect
+
+Given in chat to the STXlib coordinator on 2026-11-13. The quoted text is
+the owner's words; the lists under it are how the plan applies them, open
+to the owner's correction.
+
+## The system root, failsafe boot and updates
+
+> system root question box question: yes. read only ufs2. I am looking for
+> my raspberry pi now and a hub. we'll be able to attempt to provision and
+> boot a unit soon. I want to essentially failsafe it- if it fails to boot
+> up, it will log to the writable partition why it failed, it will have
+> ethernet and ssh up. maybe we use a virtual machine to test it first. for
+> it to be read-only we cant fix bugs, so if possible the bootable must
+> actually be able to write back to it as sectors, and then reboot. or
+> something. so, while an in-memory image consumes memory, in reality, our
+> root partition is tiny, isnt it? its like, under 64mb.
+
+Applied:
+- **Root:** a small read-only UFS2 partition (S4).
+- **Failsafe boot:** if the appliance fails to come up, the reason is
+  logged to the writable user partition, and Ethernet and SSH are brought
+  up so the unit can be reached. This needs an SSH server and network
+  configuration in the root; both come from the pinned FreeBSD base, with no
+  download.
+- **Updatable while read-only:** the running system can write a new root
+  image to disk sectors and reboot into it. The concrete design (for
+  example two root slots, A and B, with fallback to the previous slot when
+  a new one fails to boot) is put to the owner as options.
+- **Size:** the root is expected to be small, under 64 MB as the owner
+  says (kernel about 8 MB, PID 1 and the supervisor about 1.4 MB, plus sshd
+  and its libraries). It is measured when built, and an in-memory root is
+  reconsidered if the size makes it cheap.
+- **Order:** in the M4 VM first, then on the owner's Raspberry Pi 4 (C3).
+  The Pi's firmware and U-Boot are downloads, asked when listed.
+
+## Bounded effect: arithmetic is not control flow
+
+On ESBMC timing out on solver-hard arithmetic (wide multiply and divide,
+`__int128`, floating point):
+
+> On timeouts on math: see, this is why i say, bound effect. so float math
+> doesnt factor, because its not meaningfully part of *control* flow. cant
+> eat us on time, then.
+
+Applied: numeric computation is treated as an effect with stated bounds,
+not as control flow. Verifying control flow abstracts an arithmetic result
+to any value within its stated bounds, so solver-hard arithmetic cannot make
+a control-flow proof time out. The numeric accuracy of those functions is
+established separately (exhaustive enumeration where the domain allows, or
+the D-stage tools for the rest). B1 adds this as a configuration for the
+arithmetic rows after phase B, and the distance record states it.
+
+## Power off and on
+
+> power off power on is good. we're doing great on that.
+
+Recorded.
