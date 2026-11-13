@@ -161,3 +161,17 @@ modelled on GUI.Forms' CI and pinned as closely to LLVM 22.1.8 as each
 runner allows, with any deviation recorded. It runs the test suite on every
 push to main. The workflow is folded and pushed to main, and its first run
 is reported.
+
+## Standing push approval (later the same day)
+
+Asked whether the coordinator may push to malkuth-software/stxlib main
+without asking each time, limited to folds that are green on the M4 and to
+fixes that touch only the CI workflow:
+
+> Yes, standing
+
+Applied: standing approval, within that scope only. A push of main to
+malkuth-software/stxlib is made without a further ask when (a) the fold is
+green in all seven M4 builds, or (b) the change touches only the CI
+workflow. Anything else (other repositories, the notes branch, the projects
+desk, force-pushes, releases, settings) still goes to the owner.
