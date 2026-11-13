@@ -182,16 +182,24 @@ phase B:
    (C16).** An integer literal converted to an unsigned type of the same
    width (`month <= 2`, row 12) is counted. The status is recorded only, so
    no count of distance changes.
-5. **cpp-verify's column against cpp-verify's runs.** The census counts
+5. **cpp-verify's column against cpp-verify's runs.** The census counted
    every call of a library template member (`size`, `data`, `move`,
    `std::numeric_limits<...>::max`) as outside cpp-verify's stated subset
-   ("templates"): 64 of the 66 functions with that gap have it only that
+   ("templates"): 64 of the 66 functions with that gap had it only that
    way. cpp-verify itself proved rows 01 and 02, whose lifted lines call
    `std::numeric_limits<std::size_t>::max()`. Conversely, it rejected rows
-   13 and 15 for aggregate (struct) types, which its release notes do not
-   list and the census does not count. So the column follows the release
-   notes, and the runs show where they and the tool differ. Whether to
-   change the rule is a question for the coordinator.
+   13 and 15 for struct types ("unsupported C++ type in verification:
+   `calendar_detail::CivilDay`", "`detail::Product`"), which its release
+   notes do not list and the census did not count.
+   **Rule (decided by the coordinator, 2026-11-13):** a tool gap is
+   measured from the tool's behaviour, not from its release notes. In
+   cpp-verify's column, C9 counts only templates defined in the code
+   under test (patterns in the lifted spans and calls of them); uses of
+   library templates are recorded under C9 and C10 and not counted; a
+   function that returns a struct (class) type is a gap, as cpp-verify's
+   own messages name it. This fixes both directions of the mismatch:
+   rows 01 and 02 lose a gap the tool does not have, and rows 13 and 15
+   gain the one it reports.
 
 The per-function table is `results/B1-distance/summary.md`. The constructs
 behind each count, their lines, the entries listed beside the counts
