@@ -18,3 +18,19 @@ Applied:
   only the zone's name, so local times are identical on every host and in
   the freestanding form. The database is a download, asked separately with
   file, source and size, and it needs an update policy.
+
+## The tzdata download (later the same day)
+
+Asked to download IANA tzdata 2026f (the current release,
+`tzdata2026f.tar.gz` from data.iana.org/time-zones/releases/, 483,310
+bytes):
+
+> Download it
+
+Done by the coordinator onto the laptop, into its own new folder
+`research/tzdata-2026f/` (archive and unpacked source), with its `.asc`
+signature (833 bytes). SHA-256 of the archive:
+01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d. The
+signature is unchecked (no gpg on the laptop). tzdata is in the public
+domain (its LICENSE). STXlib takes it with provenance; the update policy is
+still to be proposed.
