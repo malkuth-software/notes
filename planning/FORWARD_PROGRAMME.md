@@ -21,7 +21,10 @@ plan's design, open to the owner. Open choices stay in `DECISION_SURVEY.md`.
 - **Exceptions:** for developers, every exception at every ABI boundary is
   shadowed so it is fully visible; in release code everything that is ours is
   built without exceptions. "We facilitate full visibility, while
-  simultaneously cleaning up."
+  simultaneously cleaning up." For GUI.Forms, release builds without
+  exceptions come after 1.0 (owner correction, same day).
+- **GUI.Forms versions** (owner correction, same day): GUI.Forms reaches 1.0
+  first; formal verification and the freestanding form are GUI.Forms 2.0.
 - **Then the freestanding form,** grown "with taste": our own tiny FreeBSD
   based operating environment, booted from cold by a UEFI loader that hands
   off directly to the kernel (no GRUB, no Linux, no intermediate kernel), in
@@ -74,9 +77,10 @@ plan's design, open to the owner. Open choices stay in `DECISION_SURVEY.md`.
 
 | Phase | What | Bound to |
 |---|---|---|
-| **I. Early version** | Exception shadowing, the type boundary, the platform layer, stx_auxlib's surface; dogfed by GUI.Forms | before GUI.Forms 1.0's handoff to Windows and before the PlaySuite and Plan Paint rebase |
-| **II. Appliance** | FreeBSD appliance: loader, kernel shim, supervisor, services, web interface, hardware | after I's swap-in, grown with taste |
-| **III. Sealing** | Proofs bottom up: STXlib, shim and supervisor, GUI.Forms, applications | unbound; starts now with tooling |
+| **I. Early version** | Exception shadowing in development builds, the type boundary, the platform layer, stx_auxlib's surface; dogfed by GUI.Forms | before GUI.Forms 1.0's handoff to Windows and before the PlaySuite and Plan Paint rebase |
+| **I+. Release without exceptions** | GUI.Forms release builds stop using exceptions, staged with its coordinator | after GUI.Forms 1.0 |
+| **II. Appliance** | FreeBSD appliance: loader, kernel shim, supervisor, services, web interface, hardware | GUI.Forms 2.0; STXlib's part may grow earlier, with taste |
+| **III. Sealing** | Proofs bottom up: STXlib, shim and supervisor, GUI.Forms, applications | GUI.Forms 2.0; STXlib's tooling and own proofs start now |
 
 All four seats start now (D18), so II and III begin in parallel with I, but
 I has priority on the integrator and the M4.
@@ -102,9 +106,10 @@ I has priority on the integrator and the M4.
    is rebuilt on the other side (status-review design: catch at the edge,
    record, carry as a value, rebuild). Whether shadowing needs unwinding is
    open (owner); sb1 writes the mechanism as a design note before code.
-2. **Release builds without exceptions** for everything that is ours,
-   GUI.Forms subsystems included: the error record and explicit results
-   replace them. Staged with the GUI.Forms coordinator.
+2. **Release builds without exceptions** for everything that is ours: in
+   STXlib from the start; in GUI.Forms after its 1.0, staged with its
+   coordinator (owner correction). Phase I only makes sure nothing in the
+   boundary design stands in the way.
 3. **The C++ type boundary.** Owned vocabulary types with a layout we
    define (views, owned buffers, UTF-8 strings, owning handles, identities,
    results, named callback targets with context) for everything crossing a
@@ -207,7 +212,8 @@ Effort is bounded in work units, not wall-clock.
 |---|---|---|---|
 | **A0 Pins and facts** | all | Pin FreeBSD (release, toolchain); confirm survey facts with citations; stx_auxlib migration note agreed with its owner thread; GUI.Forms outward-call inventory | pins recorded; each fact cited or struck |
 | **A1 Boundary early version** | sb1 | vocabulary, error record, shadowing design then code, call gates, trampolines, ownership tags, interface modules from stx_auxlib | GUI.Forms builds and passes on an integration branch with STXlib for all three deliverables; six-mode matrix; Linux CI; 2x ceiling |
-| **A2 Swap-in** | sb1, integrator, GUI.Forms coordinator | GUI.Forms moves to STXlib; release builds without exceptions, staged | GUI.Forms main on STXlib before its 1.0 handoff |
+| **A2 Swap-in** | sb1, integrator, GUI.Forms coordinator | GUI.Forms moves to STXlib (boundary types, platform layer, development-build shadowing) | GUI.Forms main on STXlib before its 1.0 handoff |
+| **A3 Release without exceptions** | sb1, GUI.Forms coordinator | GUI.Forms release builds without exceptions, staged | after GUI.Forms 1.0 |
 | **B1 Verification pipeline** | sb3 | tool evaluation, proof report format, house-style thesis measurement, first module at P0-P1 | thesis measurement recorded, whatever it shows |
 | **B2 Trust chain T1-T2** | sb3 | routine inventory, two-disassembler round trip, section map, call-graph and system-call correspondence | certificates for STXlib; planted negative controls all caught |
 | **C1 Appliance bring-up** | sb2 | FreeBSD arm64 VM on the M4; minimal kernel; customised loader; per-stage boot timing; partitions; config and init script; services registry; the shim | VM boots to a running (non-GUI) supervisor; boot stages timed |

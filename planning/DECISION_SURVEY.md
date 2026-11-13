@@ -24,7 +24,9 @@ a fact that does not survive is struck and the decision is reopened.
   GUI.Forms supervisor process); the runtime split (supervisor on our own
   runtime, everything else hosted on FreeBSD's libraries); D7 (exceptions
   shadowed for developers at every ABI; release code without exceptions for
-  everything ours); D18 (all four seats now).
+  everything ours, which for GUI.Forms comes after 1.0); D18 (all four seats
+  now). Owner correction: GUI.Forms reaches 1.0 first; formal verification
+  and the freestanding form are GUI.Forms 2.0.
 - Superseded: D3 and D4 (Genode's licence and toolchain), and D15's
   recommendation (the type boundary now comes before 1.0).
 - Still open: D5 and D6, now only for the supervisor's own runtime; D8-D14;

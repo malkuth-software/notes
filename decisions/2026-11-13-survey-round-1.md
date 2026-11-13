@@ -159,3 +159,23 @@ toolchain version are pinned in B0.
 ## D18. Seats: all four start now
 
 sb1, sb2, sb3 and sbi.
+
+## Correction, later on 2026-11-13: what is 1.0 and what is 2.0
+
+The owner, in this session, quoting the plan's line that release builds of
+everything ours, GUI.Forms included, would use no exceptions:
+
+> this will be a post 1.0. for gui.forms. we will allow gui.forms to hit 1.0
+> and formal verification is in 2.0, along with freestanding.
+
+The GUI.Forms coordinator received the same correction from the owner in its
+own session.
+
+Applied:
+- **Before GUI.Forms 1.0:** the owned boundary types, the platform layer, and
+  exception shadowing in development builds. Nothing else is asked of
+  GUI.Forms before 1.0.
+- **After 1.0:** GUI.Forms release builds without exceptions.
+- **GUI.Forms 2.0:** formal verification and the freestanding form (the
+  FreeBSD appliance). STXlib's own work on both may proceed earlier, inside
+  STXlib, but GUI.Forms takes them up at 2.0.
