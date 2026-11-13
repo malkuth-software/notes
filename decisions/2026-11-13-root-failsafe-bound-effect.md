@@ -89,3 +89,20 @@ Applied: the integrator fetches it to the M4's `/Volumes/Storage`, checks it
 against the release's checksum file, and records it in PROVENANCE.md. Only
 the Pi firmware and U-Boot are taken from its FAT partition; the loader and
 everything else are ours.
+
+## Where the loader keeps the try count (coordinator, same day)
+
+sb2 found that the loader at the pin can write neither a UEFI variable
+(`efi-set` calls SetVariable only under `ENABLE_UPDATES`, defined nowhere:
+stand/efi/libefi/env.c:42-58, 927-995) nor a file on the FAT ESP (libsa's
+dosfs write is null_write: stand/libsa/dosfs.c:68). It can rewrite an
+existing UFS file in place (stand/libsa/ufs.c:797-823), as the stock
+nextboot does (stand/lua/config.lua:486-499).
+
+Applied by the coordinator, within the owner's choice (A/B, the loader
+counts): the try count lives in a fixed-size file on a tiny UFS2
+boot-control partition (about 1 MB), rewritten in place by our Lua loader
+before the kernel starts, and reset by the supervisor once a boot proves
+good. The slot file stays on the ESP, read only by the loader. No build
+flag, no unvalidated loader code; the same on edk2 and on the Pi, so
+U-Boot's boot counter is not needed. Open to the owner's correction.
