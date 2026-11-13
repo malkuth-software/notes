@@ -18,3 +18,18 @@ the owner's): M3 option 1 (GUI.Forms gets STXlib through the stx package,
 one pin `stx.lock`); S4 option 1 (an additive C ABI diagnostics slot,
 surfaced on `GuiFormsException`, landed as an ordinary additive ABI change
 in a checkpoint).
+
+## Boundary behaviour is STXlib's (later the same day)
+
+After the coordinator reported its advice to the GUI.Forms integrator on
+cross-module shadow frames on Windows (a closed-frame marker set by the
+gate's call wrapper, with the shadow state in one owning module, in place
+of `std::uncaught_exceptions()`):
+
+> its ultimately our ownership because in the end we control that boundary
+> behavior anyway. we are the armor around gui.forms. good.
+
+Applied: the behaviour at GUI.Forms' boundaries (gates, shadow frames,
+unwind detection, the shadow record) is owned by STXlib. GUI.Forms' interim
+versions follow STXlib's design and are replaced by STXlib's gate at the
+swap-in.
