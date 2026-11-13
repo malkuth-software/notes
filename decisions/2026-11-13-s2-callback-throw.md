@@ -33,3 +33,14 @@ Applied: the behaviour at GUI.Forms' boundaries (gates, shadow frames,
 unwind detection, the shadow record) is owned by STXlib. GUI.Forms' interim
 versions follow STXlib's design and are replaced by STXlib's gate at the
 swap-in.
+
+## S5 and release-build frames (later the same day, coordinator)
+
+GUI.Forms' contract for the A2 swap-in (item 2.3) asks that shadow frames be
+recorded in release builds too, with only the native trace and the
+exception type development-only. S5 = 1 was put as "none (type and frames
+development-only)" with the reason "release builds keep today's cost".
+GUI.Forms already records its shadow frames in release today, so dropping
+them would add a regression, not keep today's cost. Applied by the
+coordinator: frames are recorded in release; the trace and the exception
+type stay development-only. Open to the owner's correction.
