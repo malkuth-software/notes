@@ -99,3 +99,25 @@ Applied, open to the owner's correction: the product and CI pin stays LLVM
 its own LLVM 23.1.x front end as a tool pin, recorded in the trusted base
 (as GenMC stays on llvm@22). The held `lld@22` and
 `llvm-project-22.1.8.src.tar.xz` downloads are released.
+
+## S1 and the M5 merge (later the same day)
+
+After S1 was explained again in plain terms (a catch at each boundary; the
+running list of what GUI.Forms is doing, plus a stack trace, copied by the
+innermost entry as the exception passes; no unwinding into the client), and
+after the coordinator asked whether to open and merge the M5 pull request:
+
+> otherwise understood and accepted. as long as the unwind has reasonable
+> visibility, then its okay.
+
+Applied:
+- **S1 = 1.** One catch gate per boundary. The logical stack and a native
+  trace are captured by the innermost shadow-frame scope during unwinding,
+  with no runtime hook. The owner's condition is "reasonable visibility";
+  the A1 tests show what a shadow record contains for a planted throw per
+  boundary kind.
+- **M5 merge:** go-ahead. The STXlib coordinator opened
+  malkuth-software/stx_auxlib#13 and merges it after the integrator has run
+  stx_auxlib's verification at 3d9bed2.
+- The owner asked why musl is relevant ("we dont use musl"); B1-4 and
+  musl's role stay open until answered.
