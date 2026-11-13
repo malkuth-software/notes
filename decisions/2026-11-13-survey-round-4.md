@@ -83,3 +83,19 @@ questions below settle: `lld@22` and `llvm-project-22.1.8.src.tar.xz`
   everyone is happy including CI". The STXlib coordinator asks the GUI.Forms
   coordinator (whose toolchain and CI share the pin) and brings the result
   back as options.
+
+## The repin, resolved by the owner's condition (later the same day)
+
+The owner's condition was "if everyone is happy including CI". The GUI.Forms
+coordinator, whose toolchain, libc++ runtime, Windows MSYS2 toolchain, Linux
+VM, CI images, prebuilt packages and caches share the pin, answered (a): stay
+on LLVM 22.1.8 through GUI.Forms 1.0 and repin after it. Its reasons: a
+repin rebuilds and re-verifies all of that on three hosts (Windows needs the
+Windows host); new warnings would reopen the baseline just made green in
+PR #482; and proof tools can carry their own LLVM.
+
+Applied, open to the owner's correction: the product and CI pin stays LLVM
+22.1.8 through 1.0; a repin to 23.x is planned after 1.0. cpp-verify keeps
+its own LLVM 23.1.x front end as a tool pin, recorded in the trusted base
+(as GenMC stays on llvm@22). The held `lld@22` and
+`llvm-project-22.1.8.src.tar.xz` downloads are released.
