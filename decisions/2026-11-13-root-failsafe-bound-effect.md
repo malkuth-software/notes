@@ -106,3 +106,13 @@ before the kernel starts, and reset by the supervisor once a boot proves
 good. The slot file stays on the ESP, read only by the loader. No build
 flag, no unvalidated loader code; the same on edk2 and on the Pi, so
 U-Boot's boot counter is not needed. Open to the owner's correction.
+
+The checksum file approved with the image covers only the generic arm64
+images; the Pi image's hash is in
+`CHECKSUM.SHA256-FreeBSD-15.2-BETA1-arm64-aarch64-RPI` (120 bytes, same
+directory). Asked whether to download it:
+
+> Download it
+
+Applied: the integrator fetches it to the M4 once GUI.Forms' timing pause
+ends, verifies the image against it, and records both in PROVENANCE.md.
