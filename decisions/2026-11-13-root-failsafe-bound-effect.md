@@ -74,3 +74,18 @@ loader at the pin can write the UEFI variable is being checked against the
 source. A boot is good when the supervisor has registered, the init section
 and services have run 60 s without entering the failsafe path, and the
 network is up; the supervisor then marks the slot good on the ESP.
+
+## The Pi 4 image (later the same day)
+
+Asked to download the FreeBSD 15.2 Raspberry Pi image
+(`FreeBSD-15.2-BETA1-arm64-aarch64-RPI.img.xz`, 592,451,824 bytes, with its
+CHECKSUM file of 1,231 bytes, from
+download.freebsd.org/releases/arm64/aarch64/ISO-IMAGES/15.2/, or the newest
+15.2 build on the day):
+
+> Download it
+
+Applied: the integrator fetches it to the M4's `/Volumes/Storage`, checks it
+against the release's checksum file, and records it in PROVENANCE.md. Only
+the Pi firmware and U-Boot are taken from its FAT partition; the loader and
+everything else are ours.
