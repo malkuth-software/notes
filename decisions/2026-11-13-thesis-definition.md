@@ -53,3 +53,17 @@ Confirmed, after the coordinator explained that "baseline" meant comparing
 against outside code (libc++ and musl):
 
 > no outside comparisons needed.
+
+## B1-5: the reference dialects (later the same day)
+
+Asked which verifiable dialect B1 measures the distance against (sb3's
+options in `planning/stages/B1.md` section 5.2):
+
+> Clight + StrictC
+
+Applied: B1-5 option 1. The Clight discipline (CompCert's C subset, with a
+mechanised semantics) is the primary source-side dialect, applied to C++
+constructs by analogy. StrictC's further exclusions (the seL4 C subset) form
+a second column. The subsets that ESBMC, CBMC and cpp-verify accept are the
+tool-side dialects. Floating-point code (row 21) is outside StrictC by
+design, which the record states and does not count against the code.
