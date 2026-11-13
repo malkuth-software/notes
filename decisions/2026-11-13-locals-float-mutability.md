@@ -58,3 +58,25 @@ Applied, option 1:
   parameters that are never written but not declared `const`. It never asks
   for mutable code to become immutable. The integrator runs it with each
   fold and reports what it finds; it does not fail the build.
+
+## Subnormals (later the same day)
+
+After the exhaustive math check found pow(double) off by 1 ulp on 6 of 20M
+subnormal results (inherited from stx_auxlib b6e330a), and the coordinator
+asked whether to fix the kernel or state a separate limit:
+
+> well i dont allow subnormals in general.
+
+Applied, open to the owner's correction:
+- STXlib's numeric code does not produce or accept subnormal values. A
+  result that would be subnormal is returned as zero of the same sign, and a
+  subnormal input is treated as zero of its sign. This is done in software,
+  in our functions; the floating-point environment's flush-to-zero and
+  denormals-are-zero modes are never set, since changing the environment is
+  a leak (the floating-point rule above).
+- Each function's stated domain and accuracy contract says so, and the
+  exhaustive checks verify the flush exactly over the subnormal range
+  instead of measuring ulp there. pow's inherited subnormal gap is closed by
+  this, not by a separate limit.
+- It is proposed for HOUSE_STYLE.md on notes main with the other
+  floating-point rules.
