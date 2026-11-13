@@ -92,3 +92,24 @@ packages plus 1 upgrade from Ubuntu 24.04's archive, 253 MB to download,
 Applied: installed in the Ubuntu GenMC VM only. GenMC v0.20.0 is built there
 from the source already verified on the M4. Rows 22 and 23 run there under
 LLVM 20, recorded as that row's toolchain.
+
+## Stop the permutation grid (later the same day)
+
+After phase B's 470 of 536 runs (most wall time in 25 ESBMC time-outs of
+900 s each, on stx_auxlib code STXlib has replaced), the owner asked whether
+this was "an exhausting permutational solver, for code that isnt optimal",
+and on the coordinator's proposal answered:
+
+> Stop and switch
+
+Applied:
+- Phase B stops: rows 20, 21 and 24 are not run. The 470 runs are recorded
+  in the tool evaluation as they stand.
+- Distance is measured by the census (static, seconds), on STXlib's own
+  code, at every fold.
+- Proofs are targeted: one primary tool per property class (ESBMC for C++
+  control flow, GenMC for concurrency, exhaustive enumeration wherever the
+  domain fits), short time limits, a second solver only on failure, the
+  bounded-effect rule for arithmetic; on STXlib modules written to be
+  provable (float_exact, the reduction order, the path conversion, the row
+  index facade) first.
