@@ -48,3 +48,8 @@ Applied:
   close each gap.
 - The B1 gate becomes "the distance remaining is recorded per function",
   replacing the thesis-supported/not-supported comparison.
+
+Confirmed, after the coordinator explained that "baseline" meant comparing
+against outside code (libc++ and musl):
+
+> no outside comparisons needed.
