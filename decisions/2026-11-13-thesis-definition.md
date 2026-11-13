@@ -81,3 +81,14 @@ HVF, its disk on `/Volumes/Storage`. The image download is approved:
 (616,522,752 bytes), checked against the release's SHA256SUMS. The packages
 GenMC needs inside the VM (an LLVM 19-22 toolchain, libffi, CMake) are
 listed with their total size and put to the owner before they are installed.
+
+Inside the VM, asked whether to install GenMC's build packages (67 new
+packages plus 1 upgrade from Ubuntu 24.04's archive, 253 MB to download,
+1,467 MB on disk; LLVM 20, the newest Ubuntu 24.04 offers within GenMC's
+19-22 range):
+
+> Install them
+
+Applied: installed in the Ubuntu GenMC VM only. GenMC v0.20.0 is built there
+from the source already verified on the M4. Rows 22 and 23 run there under
+LLVM 20, recorded as that row's toolchain.
