@@ -135,3 +135,26 @@ Applied, each as recommended:
   then the tail in index order, at every SIMD level and in the scalar path.
   The thread pool partitions reductions by a fixed chunk size, never by
   thread count, and combines chunks in index order.
+
+## The house-style proposal (later the same day)
+
+Asked to read `planning/HOUSE_STYLE-proposal.md` (four independent
+changes for HOUSE_STYLE.md on notes main):
+
+> i accept only the change to 3. the others are a formal code style
+> appendix for auxlib only, not house style.
+
+and, asked which change was meant:
+
+> Change 3, locals
+
+Applied:
+- Change 3 (§1 "Memory use": locals and static locals allowed, mutable
+  included; no pointer or reference to a local outlives it) goes into
+  HOUSE_STYLE.md on notes main. Prepared as branch
+  `claude/house-style-locals` (e9929fb) from notes main, not pushed until the
+  owner says.
+- Changes 1 (floating point and subnormals), 2 (the §8 freedoms sentence)
+  and 4 (intended immutability) are not house style. They become a formal
+  code style appendix for STXlib only (the successor to stx_auxlib, which the
+  owner named), in the stxlib repository.
