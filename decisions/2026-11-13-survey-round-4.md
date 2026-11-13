@@ -198,3 +198,18 @@ replace stx_auxlib"):
 Applied: STXlib carries everything stx_auxlib holds (M1, migration note
 3.1), stx_btree in full included; the btree and the SIMD-level query come
 first, and the coordinator tells GUI.Forms the pinnable commit.
+
+## A2-4: the platform layer before 1.0 (later the same day, relayed)
+
+The GUI.Forms coordinator relayed the owner's answer to A2-4 (the platform
+layer's scope before GUI.Forms 1.0):
+
+> narrow
+
+Applied: before 1.0 the platform layer covers only the failure path
+(fail-fast reporting, exit tasks, writing the record out) and the row
+heights. Clocks, files and the rest move after 1.0, as internal changes that
+do not touch GUI.Forms' public interface. STXlib still writes the rest now
+(seat sc1), ready for after 1.0. A2-1 = 1 (112-byte frames, the GUI.Forms
+coordinator's call), A2-2 = 1 and A2-3 = 1 (STXlib's) are recorded with it.
+Recorded from the relay, so open to the owner's correction.
