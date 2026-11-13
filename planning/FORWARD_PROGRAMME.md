@@ -94,7 +94,7 @@ I has priority on the integrator and the M4.
 | macOS 14+ | Apple libc, pinned LLVM 22 libc++ | I |
 | Linux glibc, Linux musl | the distribution libc; libc++ inside our binaries | I |
 | Windows | UCRT, static libc++ | I |
-| FreeBSD, hosted | FreeBSD libc and libc++ (FreeBSD's own system C++ library) | II (services and applications on the appliance) |
+| FreeBSD, hosted | FreeBSD libc; our pinned libc++ linked statically inside our binaries (owner, P3, 2026-11-13); FreeBSD's libc++ stays the system library for foreign programs | II (services and applications on the appliance) |
 | Appliance supervisor | STXlib's own runtime over FreeBSD's system-call interface; no FreeBSD libc | II |
 | Own runtime on a test bed | the same runtime as an ordinary process in the FreeBSD VM | II, before the appliance boots |
 
@@ -176,6 +176,11 @@ Proposed rules:
 - no type erasure at the boundary.
 
 ## 7. Open design questions for phase II
+
+Answered 2026-11-13 (`decisions/2026-11-13-survey-round-4.md`): 1, 3, 4, 5, 6
+and 8 as recommended in `planning/stages/C-appliance-design.md`; 7 deferred;
+2 stays with the GUI.Forms coordinator for 2.0. The text below is the
+question list as first written.
 
 To be written up as numbered options by the seat that owns them, then asked:
 

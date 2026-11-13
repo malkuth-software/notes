@@ -33,6 +33,11 @@ a fact that does not survive is struck and the decision is reopened.
   STXlib owns stx_auxlib's succession, GUI.Forms owns the use; the
   "STD::lib calls in gui.forms" thread is no longer stx_auxlib's owner and
   is not consulted (this supersedes the note under D1 below).
+- Round 4, 2026-11-13 (`decisions/2026-11-13-survey-round-4.md`): the
+  seats' first hand-ins. Accepted M1, M2, M4, M5, S3, S5, R, P1-P3, Q1,
+  Q3-Q6, Q8, B1-1-B1-3, B2-1, B2-2 (3) and the downloads; S2 recorded
+  separately; Q7 deferred. Open: S1 (to explain again), B1-4, the LLVM 23
+  repin.
 - Still open: D5 and D6, now only for the supervisor's own runtime; D8-D14;
   D16; D17; D19 (each download asked at the time). Phase II's design
   questions are listed in FORWARD_PROGRAMME section 7.

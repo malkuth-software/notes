@@ -1,0 +1,85 @@
+# Owner decisions, 2026-11-13: survey round 4 (first seat hand-ins)
+
+The owner's answers, given in chat to the STXlib coordinator on 2026-11-13,
+to the questions raised by the seats' first hand-ins (`planning/stages/`).
+The quoted text is the owner's words; the list under it is how the plan
+applies them, open to the owner's correction.
+
+> not understanding what S1 refers to. Q7 not needed at this time. I have a
+> pi 4. we could repin on 23.1.3 if everyone is happy including CI. want to
+> ask about B1-4. otherwise accepted. M5: accepted.
+
+## Accepted as recommended
+
+Boundary (sb1; `A0-migration.md`, `A1-shadowing.md`):
+- **M1 = 1.** stx_auxlib's algorithms move into STXlib as modules: two
+  targets, `stxlib::boundary` and `stxlib::algorithms`.
+- **M2 = 1.** Copy with provenance (`PROVENANCE.md`), at the commit M5
+  settles on.
+- **M4 = 1.** stx_auxlib is archived read-only once nothing pins it.
+- **M5 = 1.** stx_auxlib main takes `3d9bed2` (branch
+  `claude/stx-btree-sequence-tree`) and freezes there; stx's and GUI.Forms'
+  `stx_auxlib.lock` move to that main commit together. The merge and the
+  stx bump are pushes, done when the owner gives the go-ahead for them.
+  The GUI.Forms coordinator keeps the branch pin until then.
+- **S3 = 1.** Before 1.0, the C++ public API is observed only: shadows are
+  recorded, behaviour is unchanged.
+- **S5 = 1.** Release builds carry no trace (type and frames are
+  development-only).
+- **R = 1.** The GitHub repository `stxlib` is created private when A1's
+  first batch folds; nothing is pushed before then.
+- (Recorded earlier: S2 = 1, the owner's "Record, fail fast",
+  `2026-11-13-s2-callback-throw.md`. The GUI.Forms coordinator's calls: M3 =
+  1, S4 = 1.)
+
+Appliance (sb2; `A0-freebsd-pin.md`, `C-appliance-design.md`):
+- **P1 = 1.** FreeBSD 15.2-RELEASE; `releng/15.2` at a recorded commit until
+  the tag exists.
+- **P2 = 1.** Kernel, loader and shim are built with our LLVM pin
+  throughout (subject to the repin question below).
+- **P3 = 1.** Our hosted FreeBSD binaries use FreeBSD libc with our pinned
+  libc++ linked statically, as on Linux (FORWARD_PROGRAMME section 4
+  changed).
+- **Q1 = 1.** A minimal PID 1 of ours runs and respawns the supervisor.
+- **Q3 = 1.** Forced termination: every process but PID 1 and the
+  supervisor gets SIGTERM, then SIGKILL after a grace period.
+- **Q4 = 1.** The init script is the config format with a small command
+  set.
+- **Q5 = 1.** FAT32 boot partition; the user part as recommended in
+  `C-appliance-design.md` section 5.
+- **Q6 = 1, 1, 1.** The web interface is a separate service; HTML and a
+  JSON interface of our own; a self-signed certificate generated on first
+  boot with its fingerprint shown on the console.
+- **Q8 = 1.** Reference Pi: Raspberry Pi 4 Model B; the owner has one. The
+  x86-64 reference is a small machine with Intel Ethernet and Wi-Fi, as
+  recommended; acquiring it is the owner's call and not yet discussed.
+
+Verification (sb3; `B1.md`, `B2.md`):
+- **B1-1 = 1.** Proofs run on the M4 natively.
+- **B1-2 = 1.** DIVINE is left out of B1, with the reason recorded.
+- **B1-3 = 1.** cpp-verify is accepted and its LLVM 23.1.3 front end recorded
+  in the trusted base. See the repin question below.
+- **B2-1 = 1.** Certified macOS builds use the pinned `ld64.lld`.
+- **B2-2 = 3** (the coordinator's recommendation). x86-64 is deferred; ELF is
+  checked on arm64 in the M4's existing Linux VM; x86-64 moves to CI once
+  the repository exists.
+
+Downloads (D19; `B-downloads.md`, `C1-downloads.md`, as put in chat with
+file, source and size): accepted. Bulky files go to `/Volumes/Storage` on
+the M4 (`2026-11-13-m4-storage.md`). Held by the coordinator until the
+questions below settle: `lld@22` and `llvm-project-22.1.8.src.tar.xz`
+(pin-dependent), and `musl-1.2.5` (B1-4).
+
+## Deferred
+
+- **Q7 (Pi Wi-Fi):** not needed at this time.
+
+## Still open
+
+- **S1:** the owner asked what it refers to; to be explained in plain terms
+  and asked again.
+- **B1-4:** the owner wants to ask about it.
+- **The toolchain repin:** the owner is open to repinning on LLVM 23.1.3 "if
+  everyone is happy including CI". The STXlib coordinator asks the GUI.Forms
+  coordinator (whose toolchain and CI share the pin) and brings the result
+  back as options.
