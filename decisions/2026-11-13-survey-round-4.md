@@ -133,3 +133,17 @@ Done: the fix d93d169 was pushed onto `claude/stx-btree-sequence-tree`, and
 #13 was merged. stx_auxlib main is `b6e330a73771253c87bf7afbe436476dbfc55cd2`
 and freezes there. STXlib copies stx_auxlib from that commit (M2). The
 GUI.Forms coordinator was told to move stx's and GUI.Forms' locks to it.
+
+## R: the repository, public (later the same day)
+
+After A1's first batch folded green, the coordinator asked whether to
+create the private repository `malkuth-software/stxlib` and push main. The
+owner:
+
+> public.
+
+Applied: R changed from private to public. `malkuth-software/stxlib` was
+created public and main pushed at `a466f94` (A1 batches 1 and 2a, folded
+green in seven builds). Licence: the repository's own LICENSE (MIT,
+modified), as for GUI.Forms, a library others build on. Later pushes of
+folded main still go through the coordinator with the owner's say.
