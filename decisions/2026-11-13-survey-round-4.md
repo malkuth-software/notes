@@ -187,3 +187,14 @@ pinnable once batch 3c2 (stx_btree behind the RowHeightIndex facade) is
 green on the M4 and in CI and its facade bench is within budget; the SIMD
 level query (`stxlib::simd::selected_level()`) is already on main. Recorded
 from the relay, so open to the owner's correction.
+
+Confirmed by the owner in the STXlib session, quoting the GUI.Forms
+coordinator's request ("move the btree, and the SIMD-level query stx uses,
+early in its algorithm moves, and ... tell me when an STXlib pin can
+replace stx_auxlib"):
+
+> stxlib is supposed to have everything that is in the auxlib so yes.
+
+Applied: STXlib carries everything stx_auxlib holds (M1, migration note
+3.1), stx_btree in full included; the btree and the SIMD-level query come
+first, and the coordinator tells GUI.Forms the pinnable commit.
