@@ -175,3 +175,15 @@ malkuth-software/stxlib is made without a further ask when (a) the fold is
 green in all seven M4 builds, or (b) the change touches only the CI
 workflow. Anything else (other repositories, the notes branch, the projects
 desk, force-pushes, releases, settings) still goes to the owner.
+
+## GUI.Forms moves straight to STXlib (later the same day, relayed)
+
+The GUI.Forms coordinator relayed that the owner wants GUI.Forms to move
+straight to STXlib rather than first realign on stx_auxlib main. Applied:
+the M5 lock moves are skipped. stx_auxlib main still took the branch
+(b6e330a, frozen); GUI.Forms stays on stx_auxlib 3d9bed2 and stx on 08c8132
+until a pin of STXlib replaces both in one GUI.Forms fold. STXlib is
+pinnable once batch 3c2 (stx_btree behind the RowHeightIndex facade) is
+green on the M4 and in CI and its facade bench is within budget; the SIMD
+level query (`stxlib::simd::selected_level()`) is already on main. Recorded
+from the relay, so open to the owner's correction.
