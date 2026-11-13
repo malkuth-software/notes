@@ -147,3 +147,17 @@ created public and main pushed at `a466f94` (A1 batches 1 and 2a, folded
 green in seven builds). Licence: the repository's own LICENSE (MIT,
 modified), as for GUI.Forms, a library others build on. Later pushes of
 folded main still go through the coordinator with the owner's say.
+
+## CI (later the same day)
+
+Asked whether to add a GitHub CI workflow for Linux glibc, Linux musl and
+Windows on malkuth-software/stxlib:
+
+> Add CI
+
+Applied: the integrator writes the workflow (Ubuntu glibc, an Alpine musl
+container, Windows MSYS2 CLANG64 with static libc++ as GUI.Forms uses),
+modelled on GUI.Forms' CI and pinned as closely to LLVM 22.1.8 as each
+runner allows, with any deviation recorded. It runs the test suite on every
+push to main. The workflow is folded and pushed to main, and its first run
+is reported.
