@@ -80,3 +80,30 @@ Applied, open to the owner's correction:
   this, not by a separate limit.
 - It is proposed for HOUSE_STYLE.md on notes main with the other
   floating-point rules.
+
+## Disciplined IEEE floating point (later the same day)
+
+After discussing fixed point, block floating point, software floating point
+(Berkeley SoftFloat), exact accumulators, and Kahan's and Shewchuk's work
+(error-free transformations, expansion arithmetic, adaptive predicates):
+
+> technically we are already at fast math speed just about, even with it
+> turned off- because we found our own novel way to do it. I accept this.
+> yes, lets write it up, and look at the primitives and eval/reduc order.
+> importantly, types are the same, and we dont concern ourselves with other
+> people's math- what they give us or do with it.
+
+Applied:
+- **Disciplined IEEE is accepted** as the floating-point direction: hardware
+  float and double at full speed, made reproducible by discipline (no
+  contraction, no fast-math, owned math, no environment changes, no
+  subnormals) rather than by software floating point. The owner notes our
+  own math already runs at about fast-math speed with fast-math off.
+- **Types stay the same:** float and double. No new floating-point types.
+- **Other people's math is not our concern:** what foreign code passes us
+  or does with our values is theirs. The discipline governs our own code.
+- **To be written up** (seat sb1), for the owner: the rules as house style;
+  the owned primitives (error-free transformations: TwoSum, FastTwoSum,
+  TwoProduct by explicit FMA or Dekker split; expansion arithmetic;
+  compensated summation; adaptive exact predicates); and a stated rule for
+  evaluation and reduction order.
