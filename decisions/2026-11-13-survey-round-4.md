@@ -121,3 +121,15 @@ Applied:
   stx_auxlib's verification at 3d9bed2.
 - The owner asked why musl is relevant ("we dont use musl"); B1-4 and
   musl's role stay open until answered.
+
+## M5 pushed (later the same day)
+
+Asked whether to push the proved fix onto the PR branch and merge
+malkuth-software/stx_auxlib#13:
+
+> Push and merge
+
+Done: the fix d93d169 was pushed onto `claude/stx-btree-sequence-tree`, and
+#13 was merged. stx_auxlib main is `b6e330a73771253c87bf7afbe436476dbfc55cd2`
+and freezes there. STXlib copies stx_auxlib from that commit (M2). The
+GUI.Forms coordinator was told to move stx's and GUI.Forms' locks to it.
