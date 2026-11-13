@@ -140,8 +140,12 @@ rows counted once):
 | cpp-verify 0.1.1 subset | 81 | 124 | tool gap (tool side) |
 
 48 functions have no source-side distance. The three StrictC entries are
-in `text::integer_prefix`, `text::whole` (`src/text.cpp`) and
-`call_once_slow` (`src/hosted/threads.cpp`). Only two functions have more
+counted as calls through a function pointer, in `text::integer_prefix`,
+`text::whole` (`src/text.cpp`) and `call_once_slow`
+(`src/hosted/threads.cpp`). Checked by hand against the source, only
+`call_once_slow`'s is one (`entry(context)`, line 194, inherent to its job);
+the other two are dependent calls inside template patterns that census.py
+counts by mistake (section 4.1, defect 1). Only two functions have more
 than one Clight entry: `destroy_state` and `create` (row 23). House style
 counts nothing: no escaping local address, no change of the
 floating-point environment, and no write to an input that crosses as a
@@ -152,12 +156,51 @@ Row 24's clang errors fall on harness lines only (the census lifts without
 the harness's lock substitution); the lifted `acquire` parses whole, so its
 census is recorded as it is, not substituted.
 
+### 4.1 Census defects found by checking records by hand
+
+Rows 01, 10, 11, 12, 22, 23 and 24 were checked against the stx_auxlib
+source at `08c8132`. The Clight entries, the exception entries, the
+concurrency entries and the input-mutation entries checked are right. Five
+defects were found. None touches the Clight or house-style counts; they
+are to be fixed in `census.py` and re-counted (census-3, one M4 run) after
+phase B:
+
+1. **Dependent calls counted as function-pointer calls (C6).** A call in a
+   template pattern whose callee is still unresolved
+   (`Parsed<Integer>::failure`, `std::from_chars`) falls into the census's
+   catch-all branch. StrictC's column is then 3 functions where it should
+   be 1.
+2. **Template patterns attributed to namespace scope (C9).** The 4
+   distinct templates defined in the lifted spans (`Prefix`,
+   `integer_prefix` and `whole` in `src/text.cpp`, rows 10 and 11; one at
+   `vector_count.hpp:33`, row 20) are counted, but under `<namespace
+   scope>`, not under the template's own function.
+3. **Out-of-line member functions named without their class**, for
+   example `stx_auxlib::parse@src/paths.cpp:58` for `Path::parse`; the
+   place keeps every name unique.
+4. **Value-preserving literal conversions counted as value-changing
+   (C16).** An integer literal converted to an unsigned type of the same
+   width (`month <= 2`, row 12) is counted. The status is recorded only, so
+   no count of distance changes.
+5. **cpp-verify's column against cpp-verify's runs.** The census counts
+   every call of a library template member (`size`, `data`, `move`,
+   `std::numeric_limits<...>::max`) as outside cpp-verify's stated subset
+   ("templates"): 64 of the 66 functions with that gap have it only that
+   way. cpp-verify itself proved rows 01 and 02, whose lifted lines call
+   `std::numeric_limits<std::size_t>::max()`. Conversely, it rejected rows
+   13 and 15 for aggregate (struct) types, which its release notes do not
+   list and the census does not count. So the column follows the release
+   notes, and the runs show where they and the tool differ. Whether to
+   change the rule is a question for the coordinator.
+
 The per-function table is `results/B1-distance/summary.md`. The constructs
 behind each count, their lines, the entries listed beside the counts
 (permitted by house style, advisory, not decidable from the AST) and the
 closing change for each gap are in `results/B1-distance/<row>.md`,
-generated from census-2's `census/<row>.json` **[needs those files copied
-from `/Volumes/Storage/stxlib_workers/b1/results/census-2/census/`]**.
+generated from census-2's `census/<row>.json`. The cpp-verify part of the
+tool-gap list, from the census: templates in 67 functions (see defect 5),
+member functions in 48, range-`for`, floating point and exceptions in 3
+each, standard containers in 1.
 
 ## 5. Closing changes
 
