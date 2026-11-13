@@ -67,3 +67,17 @@ constructs by analogy. StrictC's further exclusions (the seL4 C subset) form
 a second column. The subsets that ESBMC, CBMC and cpp-verify accept are the
 tool-side dialects. Floating-point code (row 21) is outside StrictC by
 design, which the record states and does not count against the code.
+
+## B1-6: GenMC rows 22-23 (later the same day)
+
+GenMC cannot check rows 22 and 23 on macOS (its own C library and old
+`<atomic>` clash with libc++ 22 and the macOS SDK). Asked where to run them:
+
+> for genmc: can add a vm. yes.
+
+Applied: an Ubuntu 24.04 arm64 VM on the M4, run in the installed QEMU with
+HVF, its disk on `/Volumes/Storage`. The image download is approved:
+`noble-server-cloudimg-arm64.img` from cloud-images.ubuntu.com
+(616,522,752 bytes), checked against the release's SHA256SUMS. The packages
+GenMC needs inside the VM (an LLVM 19-22 toolchain, libffi, CMake) are
+listed with their total size and put to the owner before they are installed.
