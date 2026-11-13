@@ -1,8 +1,8 @@
-# stx_boundary planning (notes branch `stx_boundary`)
+# STXlib planning (notes branch `stxlib`)
 
 Plans and evidence for the interfacing library between GUI.Forms and the
-outside world (working name `stx_boundary`). Code lives in its own repository;
-coordination state in the private projects repository (`desks/stx_boundary/`).
+outside world (STXlib, the Standard Trustworthy eXtended library). Code lives in its own repository;
+coordination state in the private projects repository (`desks/stxlib/`).
 
 | File | What |
 |---|---|

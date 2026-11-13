@@ -1,4 +1,4 @@
-# stx_boundary: decision survey for the owner
+# STXlib: decision survey for the owner
 
 Draft of 2026-11-13. The owner asked to be surveyed in detail on the
 decisions this library needs, in particular where glibc, musl, the Microsoft C
@@ -14,6 +14,25 @@ documentation and source as this draft understands them. Facts marked
 *(confirm)* are less certain. Stage B0 confirms every one against the pinned
 sources, with file and line, before a decision that rests on it is recorded;
 a fact that does not survive is struck and the decision is reopened.
+
+**Status, 2026-11-13 (after rounds 1-3; record:
+`decisions/2026-11-13-survey-round-1.md`).**
+- Answered: the name (STXlib); D1 (replace stx_auxlib; the boundary before
+  GUI.Forms 1.0); D2 (FreeBSD, not Genode; a customised FreeBSD UEFI loader
+  handing off directly; Pi through U-Boot's UEFI; an M4 VM from the start);
+  the appliance's scope and supervisor (kernel shim plus a protected
+  GUI.Forms supervisor process); the runtime split (supervisor on our own
+  runtime, everything else hosted on FreeBSD's libraries); D7 (exceptions
+  shadowed for developers at every ABI; release code without exceptions for
+  everything ours); D18 (all four seats now).
+- Superseded: D3 and D4 (Genode's licence and toolchain), and D15's
+  recommendation (the type boundary now comes before 1.0).
+- Still open: D5 and D6, now only for the supervisor's own runtime; D8-D14;
+  D16; D17; D19 (each download asked at the time). Phase II's design
+  questions are listed in FORWARD_PROGRAMME section 7.
+
+The text below is the survey as first put to the owner; Genode-specific
+parts of D2-D4 are kept for the record.
 
 Part A is the programme's shape. Part B is behaviour, area by area. Part C is
 process.
@@ -45,7 +64,7 @@ targets, and they stop depending on any host. stx_auxlib's owner is the
 "STD::lib calls in gui.forms" thread; a split needs its agreement and a
 migration plan, which B0 writes.
 
-**Name.** `stx_boundary` is a placeholder. Options in the stx family: `stx_boundary`,
+**Name.** `stxlib` is a placeholder. Options in the stx family: `stxlib`,
 `stx_interface`, `stx_seam`, `stx_edge`, or a name of the owner's. No vendor
 in the package name (standing rule).
 

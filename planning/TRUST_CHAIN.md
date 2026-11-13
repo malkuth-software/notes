@@ -1,4 +1,4 @@
-# The trust chain: trusting trust without trusting the compiler
+# The trust chain: trusting trust without trusting the compiler (STXlib)
 
 The owner's approach, given on 2026-11-13, restated here in this document's
 words, followed by this draft's analysis and a staged proposal. The analysis
@@ -133,14 +133,14 @@ link order, recorded toolchain identity (the harness's
 |---|---|---|---|
 | **T1 Routine inventory** (the owner's steps 1-4) | every routine in each assembly file maps to a source routine or a declared helper or compiler-named part; machine code round-trips to the same stripped assembly under two disassemblers; every executable byte of the image maps to an object section or an enumerated linker artefact | inserted routines and modules, assembler substitution, linker payloads | low; deterministic |
 | **T2 Call-graph and system-call correspondence** | every call and jump target in a routine is a callee the source routine can reach, or a declared helper; indirect calls appear only where the source has them; system-call instructions (`svc`, `syscall`, `sysenter`, `int 0x80`) appear only in interface-module routines | most in-routine insertions that do anything: a backdoor has to call something or reach the kernel. House style's minimal polymorphism makes the source call graph tight, so this check is unusually sharp for our code | low to moderate |
-| **T3 Translation validation** | per routine, the machine code refines the source semantics (seL4-style, starting with leaf routines of the proved core) | any semantic insertion, including a changed comparison inside a routine | high; a research pilot (stage B8) |
+| **T3 Translation validation** | per routine, the machine code refines the source semantics (seL4-style, starting with leaf routines of the proved core) | any semantic insertion, including a changed comparison inside a routine | high; a research pilot (stage T3) |
 
 T2's system-call rule is where the trust chain and the boundary library meet:
 because only interface modules may talk to the operating system, a
 system-call instruction anywhere else in the image is a violation by
 construction, checked on the binary.
 
-Negative controls (stage B6 gate): a build with a planted extra routine, one
+Negative controls (stage B2 gate): a build with a planted extra routine, one
 with a planted system call in a non-interface routine, and one with an
 altered byte in a section must each fail the check. A check that has never
 caught a planted defect is not evidence.

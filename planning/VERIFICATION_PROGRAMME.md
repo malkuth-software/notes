@@ -1,4 +1,4 @@
-# stx_boundary: verification programme
+# STXlib: verification programme
 
 Draft of 2026-11-13. The owner's goal: outside operating-system code, which
 cannot meaningfully be sanitized, everything is formally verified, starting
@@ -50,20 +50,19 @@ Every proof rests on things not proved here. Each proof report lists them:
 - the compiler, assembler and linker (addressed separately by
   `TRUST_CHAIN.md`);
 - operating-system and kernel code: outside scope by the owner's definition.
-  On seL4 the kernel carries its own published functional-correctness and
-  binary-correspondence proofs for specific configurations (D2); that is
-  their proof, cited, not ours;
+  On the appliance that is the FreeBSD kernel and loader as pinned. Our own
+  kernel shim module and our loader changes are ours, and are in scope;
 - hardware.
 
 ## 3. Candidate tools (D16 chooses)
 
 Facts below are from the projects' own pages as of 2026-11-13 and are to be
-re-checked at the pinned versions in B3.
+re-checked at the pinned versions in B1.
 
 | Tool | Approach | C++ coverage | Fit |
 |---|---|---|---|
 | **ESBMC** | SMT bounded model checking; k-induction for unbounded proofs | Clang-based C++ front end since v7.6, operational models for much of the STL, C++11+ exceptions (v7.6 paper, revised 2025) | primary candidate for C++ bodies at P0-P1 |
-| **CBMC** | SAT/SMT bounded model checking; function contracts and loop invariants for modular unbounded proofs | strongest on C; C++ partial | the C runtime subset (B4) and contract-based modular proofs |
+| **CBMC** | SAT/SMT bounded model checking; function contracts and loop invariants for modular unbounded proofs | strongest on C; C++ partial | the C runtime subset (C2) and contract-based modular proofs |
 | **DIVINE** | explicit-state model checking of LLVM IR, with its own small OS (DiOS), PDCLib and libc++ inside the model | real C++ through Clang; threads; x86-TSO | concurrency and runtime-library checks; project activity to confirm |
 | **GenMC** | stateless model checking under weak memory models (RC11, IMM) | C/C++ atomics via LLVM | P3 for the thread pool, allocator and wait/notify |
 | **cpp-verify** (SwayamInSync) | a Clang fork with contract constructs, Z3/cvc5, bounded loops, Lean 4 proof export | contracts, `constexpr`, loops; full subset not documented | evaluate; early (versioned releases, small community) |
@@ -71,7 +70,7 @@ re-checked at the pinned versions in B3.
 | **Lean 4** | theorem proving | not a C++ verifier; algorithm-level proofs (btree invariants, voting, reduction bounds), and the target of cpp-verify's export | P2 for algorithms; P4 certificates |
 | **Gappa, Sollya** | floating-point error and approximation bounds | n/a | P4 for the math kernels |
 
-Proposed B3 evaluation: one fixed benchmark set of about 20 functions spanning
+Proposed B1 evaluation: one fixed benchmark set of about 20 functions spanning
 the vocabulary types, the error record, the UTF-8 path, the allocation tags,
 a container, one call gate and one math kernel, run through ESBMC, CBMC,
 cpp-verify and (for the concurrent ones) GenMC and DIVINE at the same bounds.
@@ -80,7 +79,7 @@ unsupported construct. Choose from the numbers.
 
 ## 4. Measuring the house-style thesis
 
-The thesis is measurable, so B3 measures it rather than assuming it:
+The thesis is measurable, so B1 measures it rather than assuming it:
 
 - **Treatment:** the house-style implementations in the benchmark set.
 - **Control:** the corresponding functions of musl (C) and libc++ (C++), at
@@ -108,8 +107,10 @@ The thesis is measurable, so B3 measures it rather than assuming it:
    an assumption written as the foreign interface's contract (types, counts,
    ownership, errors: house style section 2), which is exactly the
    documentation house style already demands.
-6. GUI.Forms core modules, in dependency order, by the GUI.Forms
-   coordinator, once the support libraries' proof report is complete.
+6. The appliance: the own runtime, the kernel shim and the supervisor
+   (the owner requires the supervisor to be formally verified).
+7. GUI.Forms core modules, in dependency order, with the GUI.Forms
+   coordinator, then GUI.Forms application certification (owner, D1).
 
 ## 6. Proof report
 
@@ -121,8 +122,10 @@ is part of the trust certificate (`TRUST_CHAIN.md` section 5).
 
 ## 7. What stays outside
 
-- Operating-system and kernel code (by the owner's definition); Genode's own
-  components unless we later choose to verify the parts we link (D2, D3).
+- Operating-system and kernel code (by the owner's definition): FreeBSD's
+  kernel, loader and, for hosted services, its libc and libc++. The
+  supervisor's own runtime replaces FreeBSD's libraries for the supervisor,
+  so that path is in scope.
 - Third-party code we link but do not own (mimalloc today; HarfBuzz and
   FreeType in GUI.Forms): each is either proved, replaced, or listed as an
   assumption. For the freestanding form D8 asks whether mimalloc stays.
