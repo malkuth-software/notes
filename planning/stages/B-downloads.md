@@ -8,8 +8,17 @@ reported on 2026-11-13 (GitHub release API, or the server's
 downloading. Every file is to be checked against its published hash or
 signature where one exists, and recorded in `PROVENANCE.md`.
 
-The list assumes decision B1-1 (a): proofs run natively on the M4 (macOS
-arm64).
+Status, revised 2026-11-13: the coordinator reports the B1 items approved
+and fetched by sbi to `/Volumes/Storage/stxlib_workers/` (ESBMC 8.6 and
+CBMC 6.11.0 by Homebrew, cpp-verify 0.1.1 with its `.sha256`, cvc5 1.4.2,
+the GenMC v0.20.0 source, libffi, musl 1.2.6 with its `.asc`, RFC 7693).
+With every control dropped (thesis decision), **items 8, 9 and 10 are no
+longer needed by B1**: musl 1.2.6 (item 8) was fetched for control M and
+can be kept or removed as the coordinator prefers; item 9 is withdrawn with
+B1-4; item 10 is not needed. Decision B1-1 = 1: proofs run natively on the
+M4 (macOS arm64). DIVINE is out (B1-2 = 1). cpp-verify's licence was read
+before use: Apache License 2.0 with LLVM Exceptions (`LICENSE.TXT`; README
+at v0.1.1, line 213); its bundled Z3 is MIT.
 
 ## 1. B1: needed now
 
@@ -30,8 +39,7 @@ arm64).
 Not proposed: DIVINE 4.4.2 (`divine-4.4.2.tar.gz`, 38,209,230, from
 https://divine.fi.muni.cz/download/divine-4.4.2.tar.gz, released
 2020-02-01; static binaries for Linux x86-64 only, size *unconfirmed*),
-pending decision B1-2. If B1-1 (b) is chosen, an Ubuntu 24.04 arm64 VM image
-is added and items 1-2 switch to their Linux files.
+left out by decision B1-2 = 1.
 
 ## 2. B2: later, listed for planning only
 
@@ -39,11 +47,12 @@ Not to be asked until B2's code is written:
 
 | # | Tool, version | File | Source | Size (bytes) | Why |
 |---|---|---|---|---|---|
-| 12 | GNU binutils 2.47 | `binutils-2.47.tar.xz` (+ `.sig`) | https://ftp.gnu.org/gnu/binutils/binutils-2.47.tar.xz | 29,034,716 | second disassembler (`objdump`), second demangler (`c++filt`), second assembler (`as`) for ELF; built by the integrator for the arm64 and x86-64 targets |
-| 13 | Zydis 4.1.1 | source archive of tag `v4.1.1` | https://github.com/zyantific/zydis/archive/refs/tags/v4.1.1.tar.gz | *unconfirmed* | third, independent x86-64 decoder |
+| 12 | GNU binutils 2.47 | `binutils-2.47.tar.xz` (+ `.sig`) | https://ftp.gnu.org/gnu/binutils/binutils-2.47.tar.xz | 29,034,716 | second disassembler (`objdump`), second demangler (`c++filt`), second assembler (`as`) for ELF arm64; built by the integrator (on the M4 for raw-byte disassembly, and in the Linux VM). Alternative to ask instead: Alpine 3.24's `binutils` package inside the VM (size unconfirmed) |
+| 13 | Zydis 4.1.1 | source archive of tag `v4.1.1` | https://github.com/zyantific/zydis/archive/refs/tags/v4.1.1.tar.gz | *unconfirmed* | third, independent x86-64 decoder; **deferred with x86-64 (B2-2 = 3)**, to CI |
 
-GCC on Linux (B2 section 3.2 and 6) is expected from the CI image; no
-download.
+GCC for the second build of the checker (B2 section 3.2 and 6): Alpine
+3.24's `gcc` package in the Linux VM, a download to be asked when B2's code
+is written (size unconfirmed).
 
 ## 3. Totals
 
