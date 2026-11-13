@@ -42,3 +42,19 @@ Applied:
   are counted.
 - These are house-style matters. They are raised as a proposal against
   `HOUSE_STYLE.md` on notes main, not edited there by this programme.
+
+## Enforcing intended immutability (later the same day)
+
+Options put: (1) read-only by type plus an advisory check; (2) read-only by
+type only; (3) in proofs only. The owner:
+
+> accepted on the question.
+
+Applied, option 1:
+- STXlib's vocabulary makes views read-only by default; writing through one
+  needs an explicitly mutable type. Key inputs cross as read-only types, so
+  the signature states the intent.
+- An advisory clang-tidy check (`misc-const-correctness`) reports locals and
+  parameters that are never written but not declared `const`. It never asks
+  for mutable code to become immutable. The integrator runs it with each
+  fold and reports what it finds; it does not fail the build.
