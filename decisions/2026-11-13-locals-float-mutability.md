@@ -107,3 +107,31 @@ Applied:
   TwoProduct by explicit FMA or Dekker split; expansion arithmetic;
   compensated summation; adaptive exact predicates); and a stated rule for
   evaluation and reduction order.
+
+## The floating-point discipline options (later the same day)
+
+Asked to choose on sb1's draft `planning/stages/A1-float-discipline.md`
+(options F1-F5) and 3c8's D1:
+
+> Accept all
+
+Applied, each as recommended:
+- **D1 = 1.** Text parsing and random's scale_into flush subnormals to
+  signed zero too (batch 3c9); formatting reads a subnormal as zero.
+- **F1 = 1.** The rules bind every result STXlib promises; code whose output
+  is never promised (benchmarks, test references) may take the stated
+  freedoms.
+- **F2 = 1.** Host functions whose results the standard fixes exactly
+  (sqrt, to_chars/from_chars, ilogb and the others listed in rule 2) are
+  allowed, and tested.
+- **F3 = 1.** The exact primitives state a range precondition (every input
+  zero or of magnitude at least 2^(emin+p): double 2^-969, float 2^-102) so
+  no error term can be subnormal; checked in debug builds.
+- **F4 = 1.** The primitives live in a private header,
+  `src/core/float_exact.hpp`, with no public interface until a consumer
+  needs one.
+- **F5 = 1.** Lane reductions have a fixed shape: 8 partial accumulators
+  (element i to accumulator i mod 8), combined by the fixed pairwise tree,
+  then the tail in index order, at every SIMD level and in the scalar path.
+  The thread pool partitions reductions by a fixed chunk size, never by
+  thread count, and combines chunks in index order.
