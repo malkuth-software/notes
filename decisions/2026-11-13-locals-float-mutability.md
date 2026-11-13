@@ -158,3 +158,10 @@ Applied:
   and 4 (intended immutability) are not house style. They become a formal
   code style appendix for STXlib only (the successor to stx_auxlib, which the
   owner named), in the stxlib repository.
+
+Asked whether to push the branch and open a pull request into notes main:
+
+> Push and open PR
+
+Done: malkuth-software/notes#31 (claude/house-style-locals, e9929fb). The
+owner merges it.
