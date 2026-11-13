@@ -127,6 +127,52 @@ are tool-side gaps (B1-5); the code is not rewritten for them.
 **[phase B]** The full list, with every configuration, is generated into
 `results/B1-distance/tool-gaps.md`.
 
+### 3.6 Bound-effect configuration (after phase B)
+
+Owner direction of 2026-11-13 (`decisions/2026-11-13-root-failsafe-bound-
+effect.md`): arithmetic is an effect with stated bounds, not control flow.
+Rows 02, 12, 13 and 21 get a second harness, `effect.cpp`, under the
+config `bound-effect`: each arithmetic result on a lifted line is replaced
+by any value within its stated bound (`//@ abstract`, listed in the run's
+report), so the run verifies control flow and the definedness of what stays
+exact. A time-out there is a control-flow result.
+
+| Row | Abstractions | What the configuration checks | Mutant |
+|---|---|---|---|
+| 02 | 2 (quotient, product) | the division is reached only with `left != 0` | m2: the guard removed |
+| 12 | 5 | P0 of what stays exact (branches, linear steps) | none: no control-flow property beyond P0 |
+| 13 | 7 | P0; the month is 1-12 (from `shifted_month` in [0, 11] through the branch) | m1, as in the treatment |
+| 21 | 11, with `sincos_core.hpp` lifted so its index mask stays exact | the table index in [0, 256); conversions to float defined | m1, as in the treatment |
+
+Not applied: row 15 (straight-line modular arithmetic, kept as a solver
+measure), row 19 (no arithmetic effect on its reachable lifted lines: tags,
+alignment and offsets are control and memory), row 20 (its comparisons and
+counts are its control flow).
+
+**[phase B, then the run]** Results per row and tool.
+
+Each bound is a numeric obligation, established outside the run:
+
+- exhaustive, done (sb3, Python, 2026-11-13): row 13's `year_of_era`,
+  `day_of_year`, `shifted_month` and `day` over the 146097 values of
+  `day_of_era`; row 12's `day_of_year`, `day_of_era` and result over
+  their operands' ranges;
+- by identity, to discharge: the floor-division bounds (`era`,
+  `day_of_era` in row 13, `year_of_era` in row 12);
+- exhaustive, to run: row 21's |r| <= 2^-4 over the 2^32 floats (a
+  compiled enumeration on the M4), and the table's 256 entries in [-1, 1].
+  Row 21's numeric accuracy (P4) is already exhaustive in stx_auxlib
+  (`math.hpp:24-27`);
+- from the types: row 02's two bounds.
+
+Found while writing it: row 21's treatment leaves `kernel_constants`
+undefined (declared `extern` in `constants.hpp`, defined in
+`constants.cpp`, which is not lifted), so the tools see arbitrary
+constants in `sincos_step`. P0 is still checked over every value, but a
+spurious failure or a slower proof is possible. To check after phase B by
+lifting the definition. The bound-effect harness abstracts every use of
+the constants.
+
 ## 4. Source side: the distance (census-2)
 
 Clang 22.1.8, 24 rows, 105 distinct functions (a function used by several
@@ -249,10 +295,12 @@ For each gap, the record names who would close it (section 5.5):
 
 ## 7. After phase B
 
-1. One diagnostic run of ESBMC with `--no-abstracted-cpp-includes` on rows
+1. The bound-effect configuration (section 3.6) and census-3 (section
+   4.1) in one commit, then their runs.
+2. One diagnostic run of ESBMC with `--no-abstracted-cpp-includes` on rows
    04-11 and 17; if it changes verdicts, it becomes a recorded second
    configuration.
-2. Generate the records, the summary and the tool-gap list from census-2
+3. Generate the records, the summary and the tool-gap list from census-2
    and `runs.jsonl` with `b1_records.py`, and fill the **[phase B]**
    places here.
-3. Propose the D16 answer from the numbers.
+4. Propose the D16 answer from the numbers.
