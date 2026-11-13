@@ -221,7 +221,7 @@ Effort is bounded in work units, not wall-clock.
 | **A1 Boundary early version** | sb1 | vocabulary, error record, shadowing design then code, call gates, trampolines, ownership tags, interface modules from stx_auxlib | GUI.Forms builds and passes on an integration branch with STXlib for all three deliverables; six-mode matrix; Linux CI; 2x ceiling |
 | **A2 Swap-in** | sb1, integrator, GUI.Forms coordinator | GUI.Forms moves to STXlib (boundary types, platform layer, development-build shadowing) | GUI.Forms main on STXlib before its 1.0 handoff |
 | **A3 Release without exceptions** | sb1, GUI.Forms coordinator | GUI.Forms release builds without exceptions, staged | after GUI.Forms 1.0 |
-| **B1 Verification pipeline** | sb3 | tool evaluation, proof report format, house-style thesis measurement, first module at P0-P1 | thesis measurement recorded, whatever it shows |
+| **B1 Verification pipeline** | sb3 | tool evaluation, proof report format, the distance remaining from house-style code to formally verifiable dialects (owner, `decisions/2026-11-13-thesis-definition.md`; no baseline), first module at P0-P1 | distance remaining recorded per function, whatever it shows |
 | **B2 Trust chain T1-T2** | sb3 | routine inventory, two-disassembler round trip, section map, call-graph and system-call correspondence | certificates for STXlib; planted negative controls all caught |
 | **C1 Appliance bring-up** | sb2 | FreeBSD arm64 VM on the M4; minimal kernel; customised loader; per-stage boot timing; partitions; config and init script; services registry; the shim | VM boots to a running (non-GUI) supervisor; boot stages timed |
 | **C2 Own runtime and supervisor** | sb2 | STXlib's own runtime over system calls (C subset and libc++ slice, D5-D6); supervisor GUI on a framebuffer host; Ctrl+Alt+F4; services console; web interface | supervisor GUI survives a userspace crash test; escape and restart work |
@@ -247,8 +247,9 @@ modules, the own runtime and the shim.
 - The owner's choices are stated as choices; this plan's tuning as tuning.
 - No measurement, no claim: "fast", "verified", "under 3 seconds" each name
   the measurement and the hardware.
-- The house-style thesis is a hypothesis, measured in B1, and recorded
-  whichever way it comes out.
+- The house-style thesis is about distance: how far house-style code
+  remains from formally verifiable dialects (owner, 2026-11-13). B1 measures
+  the distance remaining, with no baseline, and records it whatever it is.
 - Negative results are kept in `results/`.
 
 ## 11. Seats

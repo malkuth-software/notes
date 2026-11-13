@@ -32,3 +32,19 @@ Applied:
   the check that a proof is not vacuous, not as a thesis measure.
 - **The C baseline** (musl, FreeBSD libc, or none) is put to the owner
   again with this definition.
+
+## No baseline (later the same day)
+
+Asked which conventional code to measure against:
+
+> there's no baseline. the question is the distance remaining.
+
+Applied:
+- B1 has no control or baseline code: no libc++, no FreeBSD libc, no musl.
+  It measures, for STXlib's own code (stx_auxlib's until STXlib's exists),
+  the distance remaining to the reference verifiable dialects: per function,
+  the constructs outside them, the constructs each tool rejects or
+  approximates, and the annotations a proof still needs; and what would
+  close each gap.
+- The B1 gate becomes "the distance remaining is recorded per function",
+  replacing the thesis-supported/not-supported comparison.
