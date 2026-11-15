@@ -18,6 +18,13 @@ alongside musl, libc, etc\""
   depending on host behaviour, and uses libc only for what it does not
   provide itself. (Owner's correction, same day: "libc", not "the host C
   library"; the host platform's libc is what others in the process use.)
+- **The host platform's libc only for host behaviour** (owner, same day: "we
+  only facilitate the host platform libc for what we must- the host
+  behavior."): STXlib reaches the host platform's libc only where the thing
+  needed is the host's own behaviour (its OS services and facilities), and
+  nowhere else. Order of preference: STXlib's own implementation; then libc
+  for what STXlib does not provide; the host platform's libc only for host
+  behaviour.
 - **Coexistence:** other code in the process may use the host C library;
   STXlib sideloads alongside it (glibc, musl, FreeBSD's libc, UCRT) and does
   not take it over.
