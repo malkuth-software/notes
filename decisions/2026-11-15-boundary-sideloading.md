@@ -15,8 +15,9 @@ alongside musl, libc, etc\""
   behaviour inside is the same. A host difference that leaks inside is a
   boundary defect, on every host STXlib supports, musl included.
 - **No offloading where possible:** STXlib owns what it can own rather than
-  depending on host behaviour; it calls the host C library only for needs it
-  does not provide itself.
+  depending on host behaviour, and uses libc only for what it does not
+  provide itself. (Owner's correction, same day: "libc", not "the host C
+  library"; the host platform's libc is what others in the process use.)
 - **Coexistence:** other code in the process may use the host C library;
   STXlib sideloads alongside it (glibc, musl, FreeBSD's libc, UCRT) and does
   not take it over.
