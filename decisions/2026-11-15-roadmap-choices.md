@@ -85,3 +85,17 @@ Settled by the mission constraint, as answered:
     makes no "verified" claim before 1.0; its claim is conformance to the
     house style (and each specific check names its own property and proof).
 23. D17, the trust chain: after 1.0. (recommended)
+
+The Unicode tables for simple case folding (choice 9): asked to download
+Unicode 18.0.0's `CaseFolding.txt` from
+https://www.unicode.org/Public/18.0.0/ucd/CaseFolding.txt (size unconfirmed
+at the time; the server reported a compressed transfer):
+
+> Download it
+
+Done by the coordinator into its own new folder
+`research/unicode-18.0.0/CaseFolding.txt`: 88,776 bytes, SHA-256
+a004797658a457bec4dc11683e39f69249ea3b595b752dbea6721c4c9f587b0d, header
+"CaseFolding-18.0.0.txt, Date: 2026-02-03", 1,533 simple (C and S) mappings.
+Unicode publishes no signature for it. The Unicode data files' licence (the
+Unicode License v3) is recorded in PROVENANCE when STXlib takes it.
