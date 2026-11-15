@@ -30,3 +30,6 @@ host), and the inside does not run on musl: nothing inside sees which C
 library is underneath. A musl defect is the hosted layer's business, fixed
 in `src/hosted/` and never reaching GUI.Forms; musl work never sets
 GUI.Forms' schedule. The musl CI job stays advisory, as above.
+
+**Superseded** the same day by `2026-11-15-boundary-sideloading.md`: musl CI
+gates again; STXlib sideloads alongside musl like any host C library.
