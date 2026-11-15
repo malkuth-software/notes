@@ -228,3 +228,14 @@ Seats on resume:
 | sm1 | region kernels, then R1 math completions |
 | sb2 | M4 system side (-min, targets, signed packages, updater, surface inventory) |
 | sc2 | M4 web configuration |
+
+## 8. Added 2026-11-15 (`decisions/2026-11-15-web-and-surface.md`)
+
+- **M3 gains the Emscripten family** (sc1, after the platform layer): clocks,
+  a file system (MEMFS/IDBFS/OPFS) with a close hook, the pthread pool with
+  limits as capabilities, allocator, entropy, environment, fail-fast,
+  SIMD128, page protection, for GUI.Forms' web host. Built once emsdk is
+  approved for the M4.
+- **M4 gains the surface interface** (sb2): one surface, input events and
+  present, matching GUI.Forms' SurfaceHost, so GUI.Forms' in-surface window
+  manager drives the appliance screen at 1.0.
