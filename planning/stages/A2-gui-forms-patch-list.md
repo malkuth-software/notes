@@ -50,9 +50,9 @@ the round is additive.
 ## 3. The patches, in order
 
 ```
-G0 (stx) ──> G1 (pin move) ──┬──> G2 (P0)         [needs M2, doc-only]
-                             ├──> G3 (B8 under S3) [needs the M1 decision]
-                             └──> G4b, G4c (thread records)
+G0 (STXlib round + stx pin) ──> G1 (pin move) ──┬──> G2 (P0)
+                                                ├──> G3 (B8 under S3, M1 option 2)
+                                                └──> G4b, G4c (thread records)
 G4a (rule 2, no STXlib) ─── any time, before or after G1
 G5 (T0 bridge) ──────────── any time; G2 and G4 use it if it lands first
 G6 (T1 aliases) ─────────── any time (only std:: types are renamed)
@@ -67,18 +67,30 @@ G7 (P2/P3) ──────────────── after 1.0
 - G1 waits for GUI.Forms' need 1: the STXlib round pushed with CI green,
   then the stx pin.
 
-### G0. stx: the STXlib pin and the notices (repository stx, not GUI.Forms)
+### G0. The STXlib round GUI.Forms pins, and the stx pin
 
-**What changes:**
-- stxlib.lock moves to the pushed round, `9d1eb59` or later.
-- Add the stx_minmallocpp notice to cmake/Stxlib.cmake beside the others
-  (integration-stx cmake/Stxlib.cmake:101-110):
-  `install(FILES "${_stx_stxlib_source}/src/state/stx_minmallocpp/NOTICE" ... RENAME stx_minmallocpp-NOTICE)`.
-- Keep the `third_party/mimalloc/LICENSE` install at :107-108 while STXlib
-  still ships that directory. At `9d1eb59` it is still present, as the
-  `STXLIB_ALLOCATOR=mimalloc` option. It is dropped when the C mimalloc is
-  removed, and that removal deletes the file, so the install must go in the
-  same pin move.
+**In STXlib** (sb1, branch `claude/a2-support`; the next small round):
+- STXlib's own install rules now install its licence files at
+  `share/licenses/stxlib`, under the names stx already uses: `LICENSE`,
+  `stx_btree-LICENSE`, `stx_btree-NOTICE` and `tzdata-LICENSE`, plus
+  `stx_minmallocpp-NOTICE`, which carries mimalloc's licence. The notice
+  is installed in every configuration, Emscripten's host backend
+  included, so GUI.Forms' install rule for it holds everywhere.
+  `mimalloc-LICENSE` is installed only when `STXLIB_ALLOCATOR=mimalloc`.
+- stx fetches STXlib with `FetchContent_MakeAvailable` (integration-stx
+  cmake/Stxlib.cmake), so these rules run in stx's install, and the stx
+  package carries the notice with no change to stx.
+- The same round carries `park_shadow_into` and `restore_shadow_from`
+  (G3) and the reporter-safe stack calls (G2).
+
+**In stx** (repository stx, not GUI.Forms):
+- stxlib.lock moves to that round once it is pushed.
+- stx's own licence installs (cmake/Stxlib.cmake:101-110) copy the same
+  files under the same names again. That is harmless, and they can go.
+- The one that matters is :107-108, which installs
+  `third_party/mimalloc/LICENSE` unconditionally. When STXlib removes the
+  vendored mimalloc, that file is gone and the install fails. stx should
+  drop it at this pin move or at the latest at that one.
 - Update the comments at :14-16 and :24-27 ("mimalloc's LICENSE (its
   allocator backend)").
 
@@ -140,8 +152,33 @@ hooks and do not depend on the backend.
   and the shadow frames (CMakeLists.txt:5297-5322), so either format passes.
   With the own loop, GUI.Forms keeps its format.
 
-**Needs M2 first (section 5).** fail_fast.hpp:22-27 lists what a reporter
-may call, and the stack and image functions are not on that list.
+**Reporter safety (M2, done in G0's round):**
+- fail_fast.hpp now lists `capture_stack_trace`, `write_stack_trace` and
+  `describe_address` among a reporter's calls.
+- Checked from the code: neither allocates in STXlib's code nor takes an
+  STXlib lock on any family.
+- One fix was needed, on Linux and FreeBSD. `capture_stack_trace` went
+  through the frame walk, whose stack-bounds query allocates:
+  - glibc 2.41 `pthread_getattr_np` reallocs a cpuset and takes the
+    thread's lock on every call; on the initial thread it also opens and
+    reads /proc/self/maps;
+  - FreeBSD `pthread_attr_get_np` mallocs a cpuset.
+  So `capture_stack_trace` now uses the unwinder only on those hosts. It
+  keeps the walk on macOS, where the bounds are read without a lock or an
+  allocation.
+- `write_stack_trace` now holds POSIX cancellation off for its writes.
+- Below STXlib, still the host's (stack_trace.hpp, images.hpp and
+  trace_posix.cpp state what was read):
+  - libgcc's first lookup in frames registered with
+    `__register_frame_info` (JIT code) allocates under `object_mutex`;
+  - the loader's lock in `dladdr`. It is recursive on glibc, and was not
+    read for musl or FreeBSD;
+  - Windows is closed source, so nothing there is established.
+- None of these functions is async-signal-safe. STXlib never fails fast
+  from a signal handler.
+- Test: `reporter_stack_unallocated`
+  (STXlib tests/reporter_stack_tests.cpp). The reporter refuses C++
+  allocation everywhere and the C library's on glibc, and calls all three.
 
 **Gate:**
 - the fail-fast death tests (CMakeLists.txt:5294-5322) on all three hosts;
@@ -156,10 +193,10 @@ may call, and the stack and image functions are not on that list.
   exactly as the code it replaces does. A fail-fast reached under the
   loader lock (a static constructor during `dlopen`, `DllMain`) could
   deadlock, as it can today. The risk is unchanged, not new.
-- On Linux, frames built without frame pointers end the walk early
-  (stack_trace.hpp:11-12). GUI.Forms' `backtrace` used the unwinder, which
-  does not stop there. STXlib falls back to `_Unwind_Backtrace`, so the
-  depth should match. This is not measured.
+- On Linux and FreeBSD, `capture_stack_trace` now uses the unwinder, as
+  glibc's `backtrace` did, so frames without frame pointers do not end it.
+  On macOS the frame walk is used, and frame pointers are always kept on
+  arm64.
 
 ### G3. B8 under S3: the parked failure in Release
 
@@ -180,28 +217,86 @@ may call, and the stack and image functions are not on that list.
 - In a development build four records are kept, so the window is larger
   but still bounded.
 
-**What changes in GUI.Forms, whichever M1 option is chosen:**
-- abi_failure.hpp:58-61 and src/core/failure/failure_snapshot.hpp:92 say
-  "the thread's last stxlib::shadow_record_capacity". The text should say:
-  "the last 4 in a development build, the last 1 in a release build".
-- src/core/diagnostics/shadow_frames/shadow_frames.cpp:190 and
-  failure_snapshot.cpp:94 park and read at once, so they are not affected.
+**The owner chose M1 option 2:** the caller owns the parked frames.
+STXlib makes no layout change; the API is in G0's round
+(include/stxlib/shadow.hpp).
 
-**The rest depends on M1 (section 5):**
-- With option 1 (STXlib pins the parked record), `ParkedFailure` is
-  unchanged apart from a call to unpin.
-- With option 3 (accept the loss), GUI.Forms documents in the C ABI
-  contract that a B8 rethrow carries frames only when no other failure is
-  filed on its thread in between.
+```cpp
+inline constexpr usize parked_shadow_frame_room = shadow_frame_capacity; // 64
+inline constexpr usize parked_shadow_trace_room = shadow_trace_capacity; // 32
 
-**Gate:** a new case in gf_abi_callback_gate.cpp beside
-`test_parked_failure` (:181). Between `parking_slot` and `rethrowing_slot`,
-a second slot fails and is filed, then the test checks
-`holds_original_throw(rethrown)`. Run it in Release and Debug, and add a
-nested park: an inner `HookFrame` parks while an outer one holds a
-failure.
-- Under option 1, the case must pass.
-- Under option 3, it checks for zero frames and the unchanged message.
+struct ParkedShadow final {
+    ShadowReference reference{}; // the parked record, readable until overwritten
+    CapturePoint point{CapturePoint::gate};
+    usize frame_count{0}; // frames copied, outermost first
+    usize frames_lost{0}; // deeper than shadow_frame_capacity, never recorded
+    usize trace_count{0}; // copied, innermost first (0 in a release build)
+};
+
+// In the handler, in place of park_shadow.
+Result<ParkedShadow> park_shadow_into(MutableView<ShadowFrameRecord> frames, MutableView<uptr> trace) noexcept;
+// Just before the rethrow, in place of restore_shadow.
+ShadowReference restore_shadow_from(const ParkedShadow& parked, View<ShadowFrameRecord> frames,
+                                    View<uptr> trace) noexcept;
+```
+
+**How the API behaves:**
+- `park_shadow_into` parks as `park_shadow` does, then copies all of the
+  record's frames, and its trace if `trace` is not empty.
+- The rooms are checked against their stated sizes before anything is
+  parked: at least 64 frames, and either an empty trace or at least 32
+  addresses. If the room is too small, the call fails with
+  `limit_exceeded` and leaves the pending capture untouched.
+- It fails with `not_found` only when the thread's shadow sequence is
+  exhausted.
+- `restore_shadow_from` files the copy as a new record and makes it
+  pending, so the outer gate attaches the throw's frames and capture point
+  whatever was captured in between.
+- On the failure reserve (8 frames), the outermost frames are kept and the
+  rest are counted as lost.
+- A release build drops the trace.
+- A `ParkedShadow` that parked nothing (its reference is absent) restores
+  nothing.
+
+**What changes in GUI.Forms** (src/abi/stable/failure/abi_failure.hpp:62-76,
+abi_failure.cpp:59-79):
+- `ParkedFailure` gains the copy:
+  - `stxlib::ParkedShadow parked{}`;
+  - `stxlib::ShadowFrameRecord frames[stxlib::parked_shadow_frame_room]`
+    (7,680 bytes);
+  - optionally `stxlib::uptr trace[stxlib::parked_shadow_trace_room]`
+    (256 bytes), so development builds keep the trace across the rethrow.
+  It replaces `shadow`.
+- `park()` calls `park_shadow_into` in place of `park_shadow`. On failure,
+  which happens only for an exhausted sequence, since the rooms are sized
+  by the constants, it keeps the exception with an empty `ParkedShadow`.
+  It still returns the parked `ShadowReference`
+  (`parked.reference`) for the park's own snapshot. failure_snapshot.cpp
+  reads that at once, so nothing else changes there.
+- `rethrow()` calls `restore_shadow_from(parked, View(frames,
+  parked.frame_count), View(trace, parked.trace_count))` in place of
+  `restore_shadow`, then rethrows. Afterwards it clears `parked`.
+- **Size:** `HookFrame` (abi_class_bridge.hpp:145) grows by about 7.7 KiB
+  (about 8 KiB with the trace). A HookFrame lives on the stack of a class
+  entry, so each nested hook adds that much stack. If that is too much,
+  GUI.Forms can keep the copy in one per-thread array indexed by hook
+  depth. As a thread_local it is plain data, so rule 2 allows it, and a
+  `ThreadRecord` would also do.
+- Comments: abi_failure.hpp:58-61 and failure_snapshot.hpp:92 ("the
+  thread's last stxlib::shadow_record_capacity") no longer apply to the
+  rethrow. The park's own snapshot still reads the record at once.
+
+**Gate:**
+- A new case in gf_abi_callback_gate.cpp beside `test_parked_failure`
+  (:181). Between `parking_slot` and `rethrowing_slot`, file at least five
+  other failures on the thread, one more than a development build keeps.
+  Then `holds_original_throw(rethrown)` must hold. Run it in Release and in
+  Debug.
+- A nested park: an inner `HookFrame` parks while an outer one holds a
+  failure, and both rethrown failures carry their own throw's frames.
+- STXlib's equivalent tests are in tests/shadow_tests.cpp:
+  `a_copied_park_survives_later_captures` and
+  `a_park_into_too_little_room_parks_nothing`.
 
 ### G4. Owner rule 2: every thread_local trivially destructible
 
@@ -376,39 +471,28 @@ unchanged since `277f14f`):
   `stxlib::memory`. Its one `release` (stxlib_state_probe.cpp:23) releases
   a block it allocated itself, through the shared stxlib_state.
 
-**S3** (1 record in release): G3.
+**S3** (1 record in release): G3, through M1 option 2.
 
-**M2** (section 5): G2.
+**G0's STXlib round** (copy-out, reporter-safe stack calls, licence
+install): G1 pins it; G2 and G3 use it.
 
-## 5. What STXlib is missing
+## 5. What STXlib was missing (now on `claude/a2-support`, G0's round)
 
-**M1. A parked shadow record survives in a release build.** Decision needed:
-1. **(recommended)** `park_shadow` pins its record. The thread keeps one
-   pinned slot beside the rolling one, and `restore_shadow` (or a new
-   `release_parked_shadow`) unpins it. A second park while one is pinned
-   behaves as today. Cost: one more record of 64 × 120 bytes = 7.5 KiB
-   per thread block in Release. This is a layout change (layout 11). The
-   failure reserve is unchanged. The nested `HookFrame` case keeps only
-   the outermost park, and G3's gate shows that.
-2. Caller-owned parking: `park_shadow_into(MutableView<ShadowFrameRecord>)`
-   and `restore_shadow_from(View<...>)`. There is no layout change, but
-   each `HookFrame` would carry up to 7.5 KiB on the stack, or a heap copy.
-3. Accept the loss. It is detected (`not_found`), not wrong. GUI.Forms
-   documents it in the 1.2 contract (G3).
+**M1. Parked frames that survive later captures.**
+- The owner chose option 2: the caller owns the parked frames, and there
+  is no layout change.
+- Built as `park_shadow_into` and `restore_shadow_from`; see G3.
 
-Option 1 keeps C ABI 1.2's promise of release frames (A2-5 = 1) for B8 at
-a fixed cost. Option 3 costs nothing, but weakens that promise for the B8
-path.
+**M2. The fail-fast reporter's call list.**
+- The three functions are listed in fail_fast.hpp.
+- Checking them against the code found the allocation in Linux and
+  FreeBSD's stack-bounds query, which is now fixed.
+- `write_stack_trace` now holds cancellation off.
+- Test: `reporter_stack_unallocated`.
+- See G2 for what remains the host's.
 
-**M2. The fail-fast reporter's call list.** fail_fast.hpp:22-27 does not
-name `capture_stack_trace`, `write_stack_trace` or `describe_address`.
-- The code allows them: src/core/stack_trace.cpp allocates nothing and
-  takes no STXlib lock, and src/hosted/windows/images_windows.cpp:26 says
-  `write_stack_trace` is called on the way to a fail-fast report.
-- But the contract does not say so, and P0 needs the contract.
-- The fix is doc-only: add the three functions to the list, with the
-  loader-lock caveat from images.hpp. Add one test in which a reporter
-  calls them.
+**G0. The licence install** of `stx_minmallocpp-NOTICE` is now in STXlib's
+install rules.
 
 **Not missing** (checked):
 - the run-time count of records (`shadowing_enabled()` already tells
