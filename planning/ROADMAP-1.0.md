@@ -239,3 +239,10 @@ Seats on resume:
 - **M4 gains the surface interface** (sb2): one surface, input events and
   present, matching GUI.Forms' SurfaceHost, so GUI.Forms' in-surface window
   manager drives the appliance screen at 1.0.
+
+## 9. Added 2026-11-15 (`decisions/2026-11-15-c-code-ports.md`)
+
+- In house before 1.0: house-style conversions of MD4C and SheenBidi (the
+  last C code), then CSS and XML parsing for GUI.Forms (seat stx_text).
+- After 1.0, a candidate: converting HarfBuzz and FreeType (about 200k lines);
+  until then they stay vendored and locked down.
