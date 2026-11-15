@@ -34,3 +34,25 @@ coordinator told the owner the same turn.
   TLS.
 - That per-thread record API is the shared mechanism GUI.Forms will use; it
   goes to the GUI.Forms coordinator once it exists.
+
+## Rule 1 reworded (owner, 2026-11-15, in the STXlib session)
+
+The owner was unsure of "publish first, destroy after" and gave the goal:
+mitigating double free, in a termination ("that's an attempt to talk about
+saving or conserving something, when the reality is we are doing a
+termination"). The coordinator proposed a rewording; the owner: "accepted
+for reword on rule 1."
+
+**Rule 1, as accepted:** termination frees nothing twice. An owner lets go
+of a resource (clears the pointer, or marks the slot released) before
+releasing it, and process termination (exit, fail-fast) releases none of our
+state; the operating system reclaims it. Only a normal thread exit releases
+that thread's records, once, through our hook. The shared check flags a free
+or destroy while the owner still holds the resource.
+
+## Vector's in-place moves (owner, same day)
+
+Vector insert before the end and erase, for element types whose move
+assignment can throw, rely on noexcept turning a throw into termination.
+Answer: **accept termination** (recommended), documented; consistent with
+rule 1 as reworded. No signature changes.
