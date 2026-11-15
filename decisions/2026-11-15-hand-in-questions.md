@@ -60,3 +60,13 @@ are GUI.Forms host work; 2a `ForeignFamily::mach` (D14 keeps the foreign code
 for diagnosis); 3a signal wake deferred past 1.0; 4a no std::chrono adapter in
 include/stxlib; 5a audit C corrected (notes be1bd15); 6a R4 offered to the
 GUI.Forms coordinator as a proposal.
+
+## Correction: STXDATA (asked again, 2026-11-15)
+
+The /user question above was asked without the fact that sb2's M4 body
+already has a UFS2 data partition, STXDATA at /data (the signed program
+store with A/B slots per program, and a folder per target, each target its
+own uid; the package check verifies owner, mode and SHA-256 before each
+start). Asked again with that fact: **keep STXDATA with per-target uids**
+(recommended). The earlier answer governs `/user` only: FAT32, one owner
+(the supervisor).
