@@ -36,3 +36,11 @@ summary, not the owner's words. The coordinator records these in
      exactly upstream.
 8. **First patch set.** Answered: "ask me in chat with more of an
    explanation". Pending; the question is asked in chat.
+9. **First patch set**, after the explanation in chat: "I want to fix the
+   three unfixed patches. I also want to close A4,C2.  its important that
+   our allocator be rock-hard, so those five are not necessarily
+   everything. if necessary, we could rewrite in house style our own
+   entire copy of mimalloc to get the certainty we want on exactly what it
+   is doing." Seat's reading: patches S1, E1, B4 and A4/C2 (one defect,
+   upstream 66b6fd4c2) now. Further hardening is open, and an in-house
+   rewrite is raised as a possibility, not ordered.
