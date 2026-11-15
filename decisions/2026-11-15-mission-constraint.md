@@ -80,3 +80,19 @@ On the math idea (region-specific kernels):
 Applied: a math worker is started now to experiment with region-specific
 kernels for STXlib's math (pow, sin, cos, exp, log and others), aiming for
 fast and flat: no slow fallback paths, an even cost across the domain.
+
+## What "hardened" means (later the same day)
+
+On the roadmap's hardening (a jail per target, rctl, pf, Capsicum):
+
+> hardened and tighten does not mean jails or capsicum. i know it seems
+> like it does but hear me out. attack surface minimization and appliance
+> surface minimization are, in fact, the same thing.
+
+Applied: the appliance image is hardened by minimising its surface: as
+little code, as few components, services, daemons, devices, open ports,
+accounts and configuration knobs as the utility machine needs, and nothing
+else in the image. Hardening is subtraction, not added confinement
+machinery: no jails, no Capsicum, no rctl as the means of hardening. sb2's
+scope (`planning/stages/C-minimal-host.md`) and roadmap milestone M4 are
+revised to this.
