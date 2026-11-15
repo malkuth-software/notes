@@ -112,8 +112,11 @@ owner's options
 - B2 (trust chain) and the rest of phase D park until after 1.0.
 
 **Experimental, off the critical path** (sm1)
-- Region-specific math kernels, fast and flat; they land when they meet or
-  beat today's accuracy with bit identity, never blocking 1.0.
+- Region-specific math kernels, fast and flat; the aim is speed at today's
+  accuracy (owner, 2026-11-15): they land when they are faster at today's
+  bounds or better, with bit identity, never blocking 1.0. Adopted on the
+  run list: pow(double), float logs, float hypot, region float pow (with a
+  worst-case-search proof item); sin, cos and tan region work after R1.
 
 ## 4. After 1.0
 

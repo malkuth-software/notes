@@ -1,0 +1,54 @@
+# Owner questions from the 2026-11-15 hand-ins
+
+Asked by dialog, one question each, recommendation first. Answers as given.
+
+## M2b, the owned vocabulary (sb1; plan `M2b-owned-vocabulary-migration.md`)
+
+- **Q1, failure at GUI.Forms' surface before A3:** return Status/Result from
+  every surface operation that allocates, from stage V3 on (recommended).
+- **Q2, scope:** the named families plus `std::optional`, `std::string_view`
+  and `std::span` (recommended).
+- **Q4, std::function, unordered_map, chrono:** stay until 1.1 (recommended).
+- **R5, the public frozen ordered map:** a compiled facade, `FrozenMap`, on
+  the RowHeightIndex precedent (recommended).
+- Q3 (the programs during the stages) is GUI.Forms' fold process; put to its
+  coordinator with the plan.
+
+## Region math kernels (sm1)
+
+- **Adoption:** "Adopt all": pow(double), the float logs, float hypot and the
+  region float pow, where the M4 run list confirms the cost.
+- **Float pow:** adopt the region float pow and open a proof item, a
+  worst-case search over float pairs for near-midpoints (recommended).
+- **sin, cos and tan region work:** "the point isnt better accuracy. the point
+  is better speed, current accuracy."
+  Coordinator's reading, for the plan: the region work goes ahead after R1;
+  its aim is speed at today's accuracy bounds (with bit identity), not
+  tighter bounds. The roadmap's landing test for region kernels becomes:
+  faster than today, at today's accuracy or better.
+
+## Audit A follow-ups (sb3)
+
+- **S3, shadow records in release:** release keeps 1 shadow record, frames
+  only, no native trace array; development keeps 4 with traces
+  (recommended). Release and development modules do not mix (the layout
+  check refuses it).
+- **The shim's C profile:** keep `p->member` in the kernel shim, per style(9)
+  and the existing stxshim.c (recommended). House style for C++ unchanged.
+
+## Appliance web (sc2)
+
+- **Q5, per-target uids on FAT32 `/user`:** one owner (the supervisor), no
+  per-target uids, no extra partition, for 1.0 (recommended).
+- Q2-Q4 (stop by request counts as healthy; the first password by a host
+  provisioning file with the console setup code as fallback; the web service
+  exits and is restarted with the supervisor) were built as recommended and
+  taken by the coordinator as technical choices within the C2 design.
+
+## Coordinator calls (technical, within recorded decisions)
+
+sc1's six (`queue/claude__interfaces-platform-rest.md`): 1a system font bytes
+are GUI.Forms host work; 2a `ForeignFamily::mach` (D14 keeps the foreign code
+for diagnosis); 3a signal wake deferred past 1.0; 4a no std::chrono adapter in
+include/stxlib; 5a audit C corrected (notes be1bd15); 6a R4 offered to the
+GUI.Forms coordinator as a proposal.
