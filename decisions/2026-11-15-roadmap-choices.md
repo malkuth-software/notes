@@ -48,3 +48,16 @@ The appliance image:
 16. The supervisor's runtime for 1.0: FreeBSD libc with our libc++, as built;
     the own runtime after 1.0. (recommended; departs from 2026-11-13 by the
     mission constraint)
+
+13, settled after discussion: the coordinator explained that `chain_link`'s
+recursion depth reaches about n/2 only for large, heavily skewed weights (a
+house-style rule break with a remote stack overflow), and that the size
+products overflow only beyond about 4 billion keys on 64-bit targets, where
+memory runs out first and is reported as a named result. The owner:
+
+> Fix both, as nits
+
+Applied: both are fixed in STXlib (the source): `chain_link` iterative with
+an explicit stack, the products checked, and a stated maximum key count or
+working size refused before allocating. Audit A reclassifies A1 and A2 as
+nits.
