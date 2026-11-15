@@ -36,3 +36,47 @@ Applied:
      to call, so STXlib governs not only today's divergences but the other
      standard-library functions too.
 - **A roadmap to 1.0** from the audit; the coders resume on it afterwards.
+
+## The appliance image, and the audit's reach (later the same day)
+
+> yes. appliance image. our appliance image is hardened and tightened down.
+> it runs more than one program, possibly, as registered targets, its
+> essentially a minimal server/fat client setup. our supervisor program can
+> start a program in foreground or a server, having downloaded it from the
+> web or it being included on the drive. updating services for said program
+> can exist. the key is that it is essentially meant for field terminals,
+> industrial programs, etc. they need to run fast, windows CE style. it also
+> can host minimal servers. think a program that hosts a radio. so
+> essentially openWRT configuration/ease of use, but not a router, more a
+> utility machine.
+
+Applied:
+- The appliance image is a hardened, locked-down utility machine for field
+  terminals and industrial programs: a minimal server and fat-client host.
+  It runs one or more registered targets; the supervisor starts each as a
+  foreground program or as a server, from the drive or downloaded from the
+  web, with update services for those programs. It can host minimal servers
+  (for example a program that hosts a radio). It must run fast, in the
+  manner of Windows CE. Configuration and ease of use are OpenWRT-like
+  (LuCI-style), without being a router.
+- sb2's minimal-host scope (`planning/stages/C-minimal-host.md`) is revised
+  against this before it goes into the roadmap.
+
+On audit B ("standard-library capabilities obtained versus needed"):
+
+> no. that's not quite what i mean. i also mean things they dont call, that
+> we might someday. that includes for example search algos.
+
+Applied: audit B covers the whole standard library (C++ and C), including
+facilities nothing calls yet but that STXlib may someday need (search
+algorithms, for example), not only what GUI.Forms and its programs call.
+
+On the math idea (region-specific kernels):
+
+> the math stuff i say start a worker to experiment on now. region specific
+> kernels are more of interest to me. i want to be able to keep it fast and
+> flat.
+
+Applied: a math worker is started now to experiment with region-specific
+kernels for STXlib's math (pow, sin, cos, exp, log and others), aiming for
+fast and flat: no slow fallback paths, an even cost across the domain.
