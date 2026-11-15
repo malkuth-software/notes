@@ -17,3 +17,10 @@ cost ratio is not great. maybe after 1.0."
   Their conversion (about 200k lines against GUI.Forms' million) is not worth
   it before 1.0; it is a candidate after 1.0. Known vulnerabilities there are
   handled by the lock-down and by updates, not by a rewrite.
+
+## Replace, not replicate (owner, same day, in the stx_text thread)
+
+"you're replacing md4c, not replicating it ... same thing for bidi." The
+conversions follow the specifications (CommonMark 0.31.2; UAX #9 for bidi),
+not the old libraries' behaviour. The seven MD4C differences found by
+comparison are settled in favour of CommonMark.
