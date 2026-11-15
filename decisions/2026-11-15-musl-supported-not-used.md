@@ -15,3 +15,18 @@ Coordinator's reading, stated to the owner for correction:
   (the M4), glibc, Windows, FreeBSD and the web.
 - First application: sb1's musl stack fix (claude/musl-stack 23576ed) waits
   for the next ordinary round instead of a build of its own.
+
+## The owner's follow-up: "who is inside stx? who is outside stx?"
+
+- **Inside:** GUI.Forms and the programs built on it, which run on STXlib's
+  owned vocabulary, failure records and platform layer, and STXlib's own
+  core (vocabulary, algorithms, math, state).
+- **Outside:** every host STXlib faces: the C libraries (glibc, musl,
+  FreeBSD's libc, Windows' UCRT), the kernels, the C++ runtimes (libc++,
+  libcxxrt), the toolchains, and vendored code.
+
+So: STXlib runs on musl (its hosted layer faces musl as one more outside
+host), and the inside does not run on musl: nothing inside sees which C
+library is underneath. A musl defect is the hosted layer's business, fixed
+in `src/hosted/` and never reaching GUI.Forms; musl work never sets
+GUI.Forms' schedule. The musl CI job stays advisory, as above.
