@@ -61,3 +61,27 @@ Applied: both are fixed in STXlib (the source): `chain_link` iterative with
 an explicit stack, the products checked, and a stated maximum key count or
 working size refused before allocating. Audit A reclassifies A1 and A2 as
 nits.
+
+The appliance image, continued:
+17. Display and input: FreeBSD's stock framebuffer, VT and evdev, opened at
+    boot only to the foreground target's group. (recommended)
+18. Trusted keys: Ed25519 public keys built into the read-only root.
+    (recommended)
+19. Boot gate: **measure only** in 1.0, times recorded, no gate (not the
+    recommendation, which was loader start to first frame within 1 s).
+20. The GUI.Forms gate: met by a test foreground target drawing through
+    STXlib's display interface; the coordinator asks GUI.Forms' coordinator
+    now for the FreeBSD framebuffer host adapter. (recommended)
+24. No pf: nothing listens beyond the declared set, checked at build.
+    (recommended; new from sb2's surface revision)
+25. Transport: HTTPS, with one SNTP query at boot to set the clock (the Pi
+    has no RTC); packages signed either way. (recommended; new from sb2)
+
+Settled by the mission constraint, as answered:
+21. The own runtime: the owner chose to decide now, for after 1.0:
+    - D5 = 1: our own minimal C runtime in house-style C++;
+    - D6 = 1: libc++'s header-only slice only.
+22. D16, the label "verified": "none. it conforms to house styles." STXlib
+    makes no "verified" claim before 1.0; its claim is conformance to the
+    house style (and each specific check names its own property and proof).
+23. D17, the trust chain: after 1.0. (recommended)
