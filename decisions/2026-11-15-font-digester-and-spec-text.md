@@ -26,3 +26,15 @@ libraries implement it later."
 - The design is being worked out and audited by the owner with a forked
   coordinator session; the stx_text seat implements it later, after its
   MD4C, SheenBidi, CSS and XML work.
+
+## Glyph rasterizer first (owner, same day, in the stx_text thread)
+
+The seat moves to the glyph rasterizer (stx_gtraster, design revision 3:
+no Arabic or Indic, so no HarfBuzz or FreeType in the product; Hebrew kept)
+ahead of SheenBidi, CSS and XML.
+- Pixel identity: the text hashes "may move once, but we should carefully
+  examine when they do".
+- The one move happens "At the rasterizer swap": GUI.Forms keeps FreeType for
+  outlines and hinting at first and hands the hinted outline to STXlib's
+  rasterizer; every later stage (parser, hinter, shaper) is gated on hashes
+  unchanged.
