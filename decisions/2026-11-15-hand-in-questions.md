@@ -13,6 +13,14 @@ Asked by dialog, one question each, recommendation first. Answers as given.
   the RowHeightIndex precedent (recommended).
 - Q3 (the programs during the stages) is GUI.Forms' fold process; put to its
   coordinator with the plan.
+- Q3, answered by the GUI.Forms coordinator (2026-11-15): option 1 with one
+  change. Each stage keeps the old std:: overloads as deprecated inline
+  wrappers for one stage, for GUI.Forms' own tests, examples and tools. The
+  products do not move per stage: they migrate once, onto the finished
+  vocabulary after V6, at their conformance rebase. After V6 no wrappers
+  remain. GUI.Forms also adopts R4's `tools/check_std_rules.py` beside its
+  house-style checks (`--host-path` for `src/host/*`), folded with the
+  migration stages.
 
 ## Region math kernels (sm1)
 
