@@ -27,3 +27,13 @@ From sb2's hand-in (`claude/appliance-m4-system` da43c8d,
   integrator in that block, not assumed.
 - vm.overcommit is left at FreeBSD's default 0; mimalloc reads it backwards
   (smi's audit B4), handled on the mimalloc side.
+
+## sb2 builds the appliance itself (owner, same day)
+
+Asked whether sb2 may build and test the appliance on the M4 itself, as the
+stx_minmallocpp seat did, instead of each fix waiting for an integrator round.
+**Answer: yes.** sb2 uses `bin/m4sbrun sb2` through the shared slot and GUI
+locks, merges sc2's web fixes into its own branch, and hands in an appliance
+body that already builds and passes c2_m4, c2_web and the images; the
+integrator then folds it once. The signing key stays on the M4, never copied
+off or printed.
