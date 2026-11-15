@@ -1,0 +1,50 @@
+# Owner decisions, 2026-11-15: the 1.0 roadmap's choices
+
+Asked one by one from `planning/ROADMAP-1.0.md` section 6, in chat on
+2026-11-15. Each line gives the option the owner chose (their selection in
+the question dialog); free-text answers are quoted.
+
+STXlib core:
+1. D8, allocation: a named result at the call (out_of_memory, nothing
+   changed), as coded. (recommended)
+2. D9, numeric text: locale-free, as coded; NaN spelled `nan` whatever its
+   sign. (recommended)
+3. D10, mathematics: float correctly rounded, proved; double within 0.51
+   ulp, proved. (recommended)
+4. D14, errors: our failure kind plus the host's original code kept for
+   diagnosis. (recommended)
+5. D15, owned containers and strings at GUI.Forms' C++ surface: **before
+   1.0** (not the recommendation, which was 1.1). STXlib's own containers,
+   strings and ownership pointers replace std::vector, std::string and
+   std::shared_ptr at GUI.Forms' C++ surface before 1.0. This widens the
+   roadmap substantially and changes the A2-4 "narrow" scope for those types;
+   to be planned with the GUI.Forms coordinator.
+6. Futures: a task-and-result facility over the pool, after 1.0.
+   (recommended)
+7. The user's locale: stays with GUI.Forms' hosts; STXlib locale-free.
+   (recommended)
+8. GUI.Forms' Linux C++ library: move to libc++ 22 like every other host.
+   (recommended; GUI.Forms' build, so its coordinator carries it out)
+9. Unicode case folding: **simple folding before 1.0** (not the
+   recommendation, which was to defer). Needs a download of one Unicode
+   version's tables, asked separately with file, source and size.
+10. Public result and state shapes: tagged unions behind named factories and
+    queries; private code may use std::variant. (recommended)
+11. The host allocator in stxlib_state: recorded as an exception in AGENTS.
+    (recommended)
+12. Data outside stxlib_state: documented write-once memos only; mutable
+    shared data never. (recommended)
+13. stx_btree's audit findings: the owner answered "we are the source??
+    where else is it living? it lives with us. we fix it. i am not sure
+    those are defects. discuss them with me." Applied so far: STXlib's copy
+    is stx_btree's source; PROVENANCE records its origin only. Whether the
+    findings are defects is being discussed.
+14. The C kernel shim: house-style sections 1-10 bind, with a short C
+    profile for section 11. (recommended)
+
+The appliance image:
+15. Its own screen: the foreground target only; configuration and status on
+    the web page. (recommended)
+16. The supervisor's runtime for 1.0: FreeBSD libc with our libc++, as built;
+    the own runtime after 1.0. (recommended; departs from 2026-11-13 by the
+    mission constraint)
