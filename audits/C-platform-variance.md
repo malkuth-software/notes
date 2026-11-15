@@ -683,11 +683,15 @@ GUI.Forms change, which is GUI.Forms' coordinator's to schedule.
      (Windows `remove_all` race); throwing overloads (A3); C-13 text mode.
    - GUI.Forms weight: 457 + 122 + 8 + 83.
    - STXlib, M:
-     - an open file handle (open, read, read_at, write, flush with
-       Durability, size, close);
-     - last-write time in `inspect`;
-     - a check that `remove_tree` on Windows does not follow a swapped
-       reparse point (C-37's race).
+     - (corrected 2026-11-15) STXlib already had the open file handle,
+       `File` in `files.hpp`, with `sync(Durability)`, and
+       `inspect().modified`; this audit missed both. What was missing:
+       positioned reads and writes, the open file's own metadata,
+       `set_modified` and `set_size` (done on
+       `claude/interfaces-platform-rest`, 7574d12);
+     - a `remove_tree` on Windows that does not follow a swapped reparse
+       point (C-37's race): rewritten relative to held directories, with a
+       depth bound, on POSIX and Windows (same commit).
    - Adoption, L.
 3. **Numbers to text everywhere: `to_string`, streams, `snprintf`.**
    - Variance: C-1, C-2-C-6, C-8, C-9.
