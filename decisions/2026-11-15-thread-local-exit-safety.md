@@ -73,3 +73,13 @@ Correction (same day): the reserve as implemented (sb3, 277f14f) is 2,056
 bytes by field arithmetic on 64-bit hosts (static_assert bound 2,112), not
 the ~1 KiB the coordinator quoted; each shadow frame record is 120 bytes.
 Asked again with 4 frames (~1.1 KiB) or 8 frames (~2 KiB): **keep 8, ~2 KiB.**
+
+## Parked failures (owner, same day)
+
+From sb1's A2 patch list (M1): with 1 shadow record in release, a GUI.Forms
+ParkedFailure loses its frames if another capture happens between the park
+and the rethrow (reported as not_found, never wrong frames). Options: pin the
+parked record (recommended; +7.5 KiB per thread record in release); the
+caller owns the parked frames; accept and document. **Answer: the caller owns
+the frames.** GUI.Forms copies the frames into its own parked object when it
+parks; STXlib provides the copy-out and changes no layout for it.
