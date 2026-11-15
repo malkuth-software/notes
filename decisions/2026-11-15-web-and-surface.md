@@ -48,3 +48,13 @@ foreground target can also be driven through the surface interface.
   main_thread false/unsupported under PROXY_TO_PTHREAD; clock monotonicity
   across threads documented as unconfirmed; children reuse children_posix
   (ENOSYS); a CI web job after the first green M4 web run.
+
+## wasm32 done (sc1, a36f4da)
+
+Audit of 64-bit assumptions: nothing essential; six places fixed with tests
+(types.hpp allows 32-bit pointers on `__wasm32__` only; trampoline handle
+generations; AtomicPool size wrap; optimal-tree triangle wrap from 92,681
+keys; tree_packing loop; pe_image offset wrap). No bit-identity value depends
+on pointer width. Coordinator (technical, as sc1 recommended): other 32-bit
+targets stay refused (no consumer asks); wasm32 maximum memory stays at
+GUI.Forms' 2 GB default.
