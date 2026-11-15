@@ -70,3 +70,19 @@ own uid; the package check verifies owner, mode and SHA-256 before each
 start). Asked again with that fact: **keep STXDATA with per-target uids**
 (recommended). The earlier answer governs `/user` only: FAT32, one owner
 (the supervisor).
+
+## Float pow (owner, same day, after the explanation of regions)
+
+"dont worry about pow. if it doesnt apply to pow, then we use the approach
+that is more conservative instead of switching kernels- whatever bounds
+effort and precision efficiently."
+
+Coordinator's reading for the plan: float pow does not use region switching
+for correctness. It uses the conservative path, round, test, decide (sm1's
+R2 note section 2.1): the fast kernel, a test against the proved error, and
+an accurate stage only when the result is too near a midpoint. The accurate
+stage has a fixed, stated precision and a bounded cost (no open-ended
+precision loop), set from a cited worst-case bound where one exists (for
+example published binary32 pow hard-case results), otherwise sized by the
+bounded-effect rule with the claim in math.hpp naming exactly what is
+proved. The region-kernel speed work continues elsewhere.
