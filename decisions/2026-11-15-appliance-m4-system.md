@@ -37,3 +37,11 @@ locks, merges sc2's web fixes into its own branch, and hands in an appliance
 body that already builds and passes c2_m4, c2_web and the images; the
 integrator then folds it once. The signing key stays on the M4, never copied
 off or printed.
+
+## Target ids (coordinator, technical)
+
+sc2 found that nothing issues target ids, so the owner typed them and an id
+could be reused after a delete; each target runs as uid 30000+id, so a reused
+id would inherit the old target's files. Decision: the supervisor issues ids
+(the lowest never used, recorded on /data, never reused); deleting a target
+removes its /data/targets/<name> folder; the web form shows the id read-only.
