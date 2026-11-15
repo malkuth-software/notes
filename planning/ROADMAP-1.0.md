@@ -193,3 +193,35 @@ mission constraint already settles are listed last for confirmation.
 **Facts the owner supplies** (not choices): the x86 machine's make or
 Ethernet chip; one example server target and one foreground target; a time
 for each board session.
+
+## 7. As answered (2026-11-15, `decisions/2026-11-15-roadmap-choices.md`)
+
+All choices went as recommended except these, which change the plan:
+- **D15 before 1.0.** STXlib's own containers, strings and ownership
+  pointers replace std::vector, std::string and std::shared_ptr at GUI.Forms'
+  C++ surface before 1.0. New milestone **M2b, the owned vocabulary** (sb1):
+  the types with failures as results, no exceptions, allocation through
+  STXlib, plus the migration plan for GUI.Forms' surface, staged with its
+  coordinator. It is the largest single item before 1.0.
+- **Simple Unicode case folding before 1.0** (C7, sc1): needs one Unicode
+  version's CaseFolding.txt, a download asked separately.
+- **Boot gate: measure only** in 1.0.
+- **D16:** no "verified" label; STXlib's claim is conformance to the house
+  style, and each check names its own property and proof.
+- **Hardening is surface minimisation**, not confinement: M4 drops jails,
+  Capsicum and rctl, adds the surface inventory and its three exhaustive
+  checks, and has no pf.
+- **stx_btree:** STXlib's copy is the source; A1 and A2 are fixed as nits.
+- **D5 = 1, D6 = 1** for the own runtime, after 1.0.
+
+Seats on resume:
+
+| Seat | Body of work |
+|---|---|
+| sbi | M0 now (a2-body, a3-prep), short folds yielding to GUI.Forms |
+| sb1 | M2b the owned vocabulary, then M2's R2, R3, R5, R6, R15 |
+| sb3 | M1 the audit fixes, then M5 (census in CI, targeted proofs) |
+| sc1 | M3 the platform layer and FreeBSD, then C2 file handle, K-1 to K-3, R4, C1, C3, C6, C7 case folding |
+| sm1 | region kernels, then R1 math completions |
+| sb2 | M4 system side (-min, targets, signed packages, updater, surface inventory) |
+| sc2 | M4 web configuration |
