@@ -68,3 +68,8 @@ The anchor carries the sequence counter, one shadow record without a native
 trace, and an 8-frame shadow stack, so failure reporting on such a thread
 keeps its sequence and a short stack. Every thread pays about 1 KiB of static
 TLS, foreign threads included.
+
+Correction (same day): the reserve as implemented (sb3, 277f14f) is 2,056
+bytes by field arithmetic on 64-bit hosts (static_assert bound 2,112), not
+the ~1 KiB the coordinator quoted; each shadow frame record is 120 bytes.
+Asked again with 4 frames (~1.1 KiB) or 8 frames (~2 KiB): **keep 8, ~2 KiB.**
