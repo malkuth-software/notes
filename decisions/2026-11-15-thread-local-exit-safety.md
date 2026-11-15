@@ -56,3 +56,15 @@ Vector insert before the end and erase, for element types whose move
 assignment can throw, rely on noexcept turning a throw into termination.
 Answer: **accept termination** (recommended), documented; consistent with
 rule 1 as reworded. No signature changes.
+
+## First-touch allocation failure (owner, same day)
+
+STXlib's per-thread state is a record created on a thread's first use
+(`planning/stages/E-thread-records.md`, revision 2). If that allocation
+fails, options were: degrade for the thread's life (recommended; 32 bytes
+of static TLS per thread); a ~1 KiB static failure reserve in the anchor;
+keep the whole ThreadState static. **Answer: the 1 KiB failure reserve.**
+The anchor carries the sequence counter, one shadow record without a native
+trace, and an 8-frame shadow stack, so failure reporting on such a thread
+keeps its sequence and a short stack. Every thread pays about 1 KiB of static
+TLS, foreign threads included.
