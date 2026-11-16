@@ -11,3 +11,7 @@ Downloads approved (owner): Unicode 18.0.0 BidiBrackets.txt (~9 KB) and
 BidiMirroring.txt (~40 KB) into third_party/unicode-18.0.0; BidiTest.txt
 (~7.8 MB) and BidiCharacterTest.txt (~6.5 MB) kept off the repository, read by
 the test from a path. From https://www.unicode.org/Public/18.0.0/ucd/.
+
+Also approved (owner, same day): DerivedBidiClass.txt (~130 KB) from
+https://www.unicode.org/Public/18.0.0/ucd/extracted/, into
+third_party/unicode-18.0.0, for unassigned code points' default classes.
