@@ -66,3 +66,6 @@ after SheenBidi, written from the specification with libunibreak as oracle.
   reference; the shaper is its next piece.
 - The owner asked the seat whether Arabic and Indic could be shaped by a preset
   rule base instead of the font's tables; "keep, unshaped" may be revisited.
+- Final (owner to the seat): "leave them. i have decreed. i do not care about
+  arabic/vedic shaping." Keep, unshaped stands; the shaper is harfrust's
+  generic lookup interpreter and default shaper only.
