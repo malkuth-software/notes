@@ -55,3 +55,14 @@ seat adds the exact box.
 
 Line breaking (UAX #14, replacing libunibreak) goes to the stx_gtraster seat
 after SheenBidi, written from the specification with libunibreak as oracle.
+
+## Shaper and ink box (same day)
+
+- Exact ink box built (Typeface::ink_box = hb-ft's glyph extents), equal to
+  FreeType 2.14.2 on all 530,028 boxes of the 37 bundled fonts at nine sizes.
+- Owner to the stx_gtraster seat: "we wont be using rustybuzz or harfbuzz, we
+  will port their shaper. yes you may download". The seat downloaded harfrust
+  0.16.0 (396,373 B, crates.io, MIT) to its research folder as the shaper's
+  reference; the shaper is its next piece.
+- The owner asked the seat whether Arabic and Indic could be shaped by a preset
+  rule base instead of the font's tables; "keep, unshaped" may be revisited.
