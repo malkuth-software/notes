@@ -30,3 +30,13 @@ Owner: "you can have another worker for that. using house style, using
 performance guideline, using fable's approach to proving it is locked down"
 -> sc1, claude/stx-linebreak from 23a0025; proof by the representation-as-graph
 method (exit tables, object checks, per-node facts, exhaustive small domains).
+
+## One library: stx_textlayout (owner, same day)
+
+Bidi and line breaking are used together on the same text, so they become one
+STXlib module, "stx_textlayout" (owner's name): one shared property table (one
+lookup per code point, bidi and line-break properties packed), one analysis
+pass per paragraph returning embedding levels and break opportunities, and a
+separate per-line reordering entry (UAX #9 L1-L2) after layout chooses the
+breaks. Each rule engine passes its own conformance suite. Assigned to the
+one-shot Fable worker, which also took over sb1's bidi first version.
