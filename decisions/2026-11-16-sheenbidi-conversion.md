@@ -1,0 +1,13 @@
+# SheenBidi conversion (2026-11-16)
+
+Owner: a worker in Opus, using our performance study knowledge and our house
+styles, does a SheenBidi conversion in house style; "that's our last thing we
+need to do." Assigned to sb1 (claude/stx-bidi from
+23a0025): UAX #9 in house style, the specification wins over SheenBidi's
+behaviour (SheenBidi is the oracle), fast forms by house style section 8 and
+the private performance study from the first version.
+
+Downloads approved (owner): Unicode 18.0.0 BidiBrackets.txt (~9 KB) and
+BidiMirroring.txt (~40 KB) into third_party/unicode-18.0.0; BidiTest.txt
+(~7.8 MB) and BidiCharacterTest.txt (~6.5 MB) kept off the repository, read by
+the test from a path. From https://www.unicode.org/Public/18.0.0/ucd/.
