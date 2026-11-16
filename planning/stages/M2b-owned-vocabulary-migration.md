@@ -38,8 +38,8 @@ Every type below has these properties:
 
 | std:: at the surface | STXlib | Header | Differences a call site sees |
 |---|---|---|---|
-| `std::vector<T>` | `Vector<T>` | `vector.hpp` | `push`, `push_copy`, `emplace`, `insert`, `reserve`, `resize` and `append_copies` return `Status`. Copying is named: `copy()` and `copy_of(View)`. There is no `initializer_list` constructor (it needs `<initializer_list>`): copy from an array through `View`. Range-for works through `begin()`/`end()`. Elements need a non-throwing move and destructor; they are relocated by construction, never by assignment |
-| `std::string` | `Utf8String` | `text.hpp` | Always well-formed UTF-8, with a NUL after the text (`c_text()`). It is edited through `assign`, `append`, `append_code_point`, `insert`, `erase`, `replace` and `truncate` (each returns `Status`); offsets must be sequence boundaries. There is no `operator+`; build text with `append`. Up to 15 bytes are held inline. Compare with `equals`, `==` or `compare_text` (code point order) |
+| `std::vector<T>` | `Vector<T>` | `vector.hpp` | `push`, `push_copy`, `emplace`, `insert`, `reserve`, `resize` and `append_copies` return `Status`. Copying is ordinary: the copy constructor and copy assignment are noexcept and fail fast if the allocator refuses (owner, 2026-11-16, `decisions/2026-11-16-vocabulary-copy.md`); `copy()` and `copy_of(View)` return `Result` for a caller that handles exhaustion. There is no `initializer_list` constructor (it needs `<initializer_list>`): copy from an array through `View`. Range-for works through `begin()`/`end()`. Elements need a non-throwing move and destructor; they are relocated by construction, never by assignment |
+| `std::string` | `Utf8String` | `text.hpp` | Always well-formed UTF-8, with a NUL after the text (`c_text()`). It is edited through `assign`, `append`, `append_code_point`, `insert`, `erase`, `replace` and `truncate` (each returns `Status`); offsets must be sequence boundaries. There is no `operator+`; build text with `append`. Up to 15 bytes are held inline. Compare with `equals`, `==` or `compare_text` (code point order) Copies as `std::string` does (noexcept; exhaustion fails fast; `copy()` reports it) |
 | `std::string_view` | `TextView` (exists) | `text_view.hpp` | Validated UTF-8. A literal is checked at compile time; foreign bytes go through `validate_utf8` |
 | `std::span<T>` | `View<T>`, `MutableView<T>` (exist) | `view.hpp` | Read-only by default, bounds-checked indexing |
 | `std::optional<T>` | `Optional<T>` | `optional.hpp` | `none()`, `of()`, `present()`, `value()` (null when absent), `value_or`, `take`, `set`, `reset`. It is assignable, and trivially copyable when `T` is. No implicit conversion from `T` |
@@ -258,3 +258,26 @@ brief, once the integrator's build passes:
   frozen maps against a sorted model on stated key families.
 
 Nothing on the branch has been compiled yet.
+
+## Ordinary copies (owner, 2026-11-16)
+
+The owner's direction, `decisions/2026-11-16-vocabulary-copy.md`, is on
+STXlib branch `claude/vocab-copy`. It gives ordinary noexcept copy
+construction and copy assignment to:
+- `Utf8String`;
+- `Vector<T>`, for any T with a nothrow copy;
+- `Buffer`, `Path` and `PriorityQueue`.
+
+An allocation that a copy cannot have fails fast. `copy()` and `copy_of()`
+still report exhaustion.
+
+`Optional<T>`'s rule is unchanged: it is copyable when T's copy is nothrow,
+so `Optional<Utf8String>` copies. What this means for the migration:
+- V3 records with text fields stay copyable, and so do the about 172
+  `std::optional` uses that hold text.
+- V1 and V3 call sites that copy need no `copy()` rewrite. A copy that must
+  survive exhaustion still uses `copy()`.
+
+`Unique`, `FrozenMap`, `FrozenTextMap`, `Result` and the host-resource
+objects stay move-only.
+
