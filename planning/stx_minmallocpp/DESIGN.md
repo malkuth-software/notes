@@ -326,7 +326,7 @@ The principles applied here come from GUI.Forms' private performance focus
 studies; the table that maps each principle to this design is kept in the
 private projects repository (reference/stx_minmallocpp-design-performance-principles.md).
 
-"Same performance" is a target to measure against mimalloc v3.6.1 on the
+"same performance" is a target to measure against mimalloc v3.6.1 on the
 M4, per path, and the negative results are kept.
 
 ### 6.1 First measurements (M4, macOS arm64, 2026-11-15)
