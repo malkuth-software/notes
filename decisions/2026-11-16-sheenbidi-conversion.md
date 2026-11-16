@@ -19,9 +19,14 @@ third_party/unicode-18.0.0, for unassigned code points' default classes.
 ## libunibreak too (owner, same day)
 
 "yes, and you/sb1 can download those." libunibreak 8.0 (UAX #14 line breaking,
-GUI.Forms' stx_text::linebreak) is replaced by sb1 right after bidi, on the same
+GUI.Forms' stx_text::linebreak) is replaced by sc1 (a separate worker, owner), in parallel with bidi, on the same
 terms (spec first, libunibreak as oracle, fast forms). Downloads approved:
 Unicode 18.0.0 LineBreak.txt and EastAsianWidth.txt (in tree),
 auxiliary/LineBreakTest.txt (off repo), and emoji/emoji-data.txt if UAX #14
 needs it. With these two, no third-party right-to-left or line-breaking code
 remains.
+
+Owner: "you can have another worker for that. using house style, using
+performance guideline, using fable's approach to proving it is locked down"
+-> sc1, claude/stx-linebreak from 23a0025; proof by the representation-as-graph
+method (exit tables, object checks, per-node facts, exhaustive small domains).
