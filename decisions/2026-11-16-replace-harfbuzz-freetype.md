@@ -37,3 +37,21 @@ harbuzz/freetype entirely. then the last code has transitioned to being c++"
   the C drawing API, stx_skia's font manager, notices). stx_text::freetype and
   stx_text::harfbuzz are removed then; stx_text::sheenbidi and linebreak stay
   until STXlib's replacements land, under their own decision.
+
+## Arabic and Indic faces (owner, same day)
+
+GUI.Forms bundles Noto Sans Arabic, Bengali, Devanagari and Gurmukhi; STXlib's
+shaper has no Arabic or Indic shaping (owner: "pretty keen on not supporting
+them"). Options: drop the faces (recommended); keep them unshaped; keep them on
+HarfBuzz until STXlib shapes them. **Answer: keep, unshaped.** The faces stay;
+characters are drawn without joining or reordering. They are outside the
+shaper's HarfBuzz parity corpus (an expected difference, not a defect), and
+HarfBuzz is still removed entirely.
+
+Also for GUI.Forms' inventory: HarfBuzz's glyph ink extents are the glyph's own
+box; STXlib's `Face::fitted` gives the outline points' box (control points
+included). If GUI.Forms needs HarfBuzz's exact numbers (GlyphInkCache), the
+seat adds the exact box.
+
+Line breaking (UAX #14, replacing libunibreak) goes to the stx_gtraster seat
+after SheenBidi, written from the specification with libunibreak as oracle.
