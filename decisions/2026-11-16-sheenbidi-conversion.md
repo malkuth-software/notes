@@ -40,3 +40,12 @@ pass per paragraph returning embedding levels and break opportunities, and a
 separate per-line reordering entry (UAX #9 L1-L2) after layout chooses the
 breaks. Each rule engine passes its own conformance suite. Assigned to the
 one-shot Fable worker, which also took over sb1's bidi first version.
+
+sb1's bidi (claude/stx-bidi 179de09): BidiTest 770,241/770,241,
+BidiCharacterTest 91,707/91,707, 0 differences from SheenBidi on
+BidiCharacterTest, 2.1x to 7.9x faster than SheenBidi; folded into
+stx_textlayout by the Fable worker.
+
+Script itemisation (owner, same day): stx_textlayout also replaces SheenBidi's
+SBScriptLocator (UAX #24 script runs), so SheenBidi goes entirely. Downloads
+approved: Unicode 18.0.0 Scripts.txt and ScriptExtensions.txt, in tree.
