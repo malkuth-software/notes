@@ -4,7 +4,9 @@ Written by the GUI.Forms coordinator, 2026-11-19, for the owner and the
 STXlib workers. Revision 2 (same day) takes the owner's second round of
 rulings: the primitives split out (`FS0-crypto-primitives.md`), the
 workstation threat model, underscore names analogous to Windows' and
-macOS's tools, and pages on malkuthsoft.com. Status: the rulings below are
+macOS's tools, and pages on malkuthsoft.com. Revision 3 (same day) answers
+the owner's question on ephemeral keys (section 4), records the names as
+approved and renames Astra's wording. Status: the rulings below are
 decided; the rest is a plan.
 
 Source: Astra's (Codex) specification "STX Release Seal v1: Circular CMS
@@ -16,8 +18,10 @@ papers repository.
 
 Wording: the owner avoids ritual words, so our code, tools and pages say
 **sign**, **signed file**, **signature record** and **address**, not
-"seal". The specification's title and its wire magic are Astra's (question
-1).
+"seal". Astra's title and markers are renamed (ruling 16): the format is
+**STX Signed File v1**, and its markers are designed with our format in
+FS1 (proposed: hash label `STXFSIG1`, front record `STXFHEAD`, end record
+`STXFTAIL`). Astra's markers were an example format.
 
 ## 1. What it is, in plain words
 
@@ -91,6 +95,20 @@ verified both published fixtures, OpenSSL the Ed25519 one.
 14. **Program names** use `_`, never `-`. They are modelled on the names of
     Microsoft's and Apple's signing programs (section 6), and avoid "seal".
 
+2026-11-19, third round:
+15. **The names of section 6 are approved** ("your proposals are good now").
+16. **Astra's wording is renamed.** The markers in the published vectors are
+    an example format, not the internal format we must use.
+17. **Keys are ephemeral; the stored state is the power to grow new ones.**
+    Signing keys come from the current state in a way that leaves them truly
+    ephemeral: a spent key cannot be recovered, only the power to sign at the
+    positions still ahead is kept. What is stored privately is the
+    persistent state that generates new keys. Two programs signed at the
+    same position are, for anyone holding both, evidence of theft and
+    invalidate the whole chain. (The owner asked whether keys can also depend
+    on fresh noise and be generated and used inside a secure enclave;
+    section 4 answers.)
+
 ## 3. What STXlib has and lacks
 
 Has: `stxlib::precedence` (BLAKE2s, WOTS+; its copyable `ChainState` and
@@ -102,51 +120,113 @@ Lacks: the nine primitives of FS0; and `stx_filesign` itself: the carrier
 reader and writer, the raw hash, verification policy, the LMS ratchet and
 signer state, the programs, the stub and the catalogue.
 
-## 4. The LMS signer: threat model and design
+## 4. The LMS signer: ephemeral keys, threat model and design
 
-**What it protects.** Once a leaf is used, its one-time key cannot be
-recovered, used again or regenerated from anything that remains: the
-ratchet (HMAC-SHA512 from each epoch seed to the next) runs one way, and
-each step erases the seed it came from. A thief who later takes the
-current store cannot sign at a past leaf; the specification's past-leaf
-theorem gives the bound.
+### 4.1 What the stored state is
 
-**What it does not protect** (owner): a thief with the live store and its
-key can sign at the leaves still ahead. That is handled outside the
-mathematics: revocation of the release certificate, the catalogue (which
-lists every published release), and version floors.
+The private store holds one thing: the state that generates the keys for
+the positions still ahead (the epoch seed `S_j`, its position `j`, the tree
+identity). Each signature advances it one way (HMAC-SHA512 from `S_j` to
+`S_{j+1}`) and erases the old seed, so the key for a spent position cannot
+be recovered or regenerated from anything that remains. That is the
+owner's model (ruling 17), and Astra's ratchet already gives it.
 
-**Where it runs.** A best-practice workstation: FileVault or BitLocker, the
-store's key held by the operating system's secure key storage (the macOS
-keychain, with the Secure Enclave where it applies; Windows' TPM-backed key
-storage). No hardware security module. The specification's "protected
-profile" (an isolated module with rollback-resistant state) is replaced by
-this workstation profile; the wire format and vectors do not change.
+One subtlety, stated plainly: for the **current** position, "the power to
+sign there" and "the key" are the same thing in a hash-based scheme. The
+state at position `j` can always rebuild the key for `j`, because that key
+must be exactly the one whose public hash sits in the tree. What the
+ratchet guarantees is that once `j` is spent, nothing kept can rebuild it.
 
-**The one remaining way to reuse a leaf**, and its guard. In the
-workstation profile, restoring an old copy of the store (a backup, a disk
-image) would bring back a spent seed, and signing twice with one LM-OTS key
-can let others forge. The guard needs no hardware: every published LMS
-signature shows its leaf index, so the signer keeps a public journal of the
-indices it has used, and before signing checks the next index against the
-higher of its journal and the publisher's catalogue; it refuses any index at
-or below one already published or journalled. The store is also excluded
-from backups by default.
+### 4.2 Can keys also depend on fresh noise and still be correct?
 
-**The state machine** keeps the specification's order: consume (advance and
-persist the ratchet, erase the old seed) before computing any signature;
-prepare; finish once; on any failure the leaf is burned and nothing is
-emitted. Atomic replacement of the store file (write, flush, rename).
+**In one fixed tree, no.** The public key is the Merkle root over all 1,024
+one-time public keys, fixed at enrolment. A one-time key drawn from fresh
+noise at signing time has a different public hash, so the path to the root
+fails and the signature is invalid. In a single tree, noise can enter only
+at enrolment (the first seed and the tree identity) and in each signature's
+randomiser `C`, which the scheme already draws fresh. (In Ed25519, by
+contrast, the per-signature nonce is pure noise and the long-term key is
+fixed.)
+
+**With two levels, yes, and it is standard.** HSS (RFC 8554) allows more
+than one level: the top tree (the ratchet's, fixed root, pinned in the
+certificate) signs the public key of a lower tree, and the lower tree signs
+the file. If the lower tree is generated **fresh from noise at signing
+time**, used once and erased, then:
+- the key that actually signs the file is random, never derivable from the
+  stored state, and exists only during that signature: truly ephemeral;
+- the stored state is only the top ratchet, the power to certify one fresh
+  key at each position ahead;
+- verification stays correct, because the top position vouches for whatever
+  fresh key it certified;
+- the wire format is ordinary HSS with two levels, which standard verifiers
+  check.
+
+Costs, computed from RFC 8554's sizes: the signature grows from 2,512 bytes
+(one level) to 4,916 bytes (a height-10 top tree over a height-5 lower
+tree, the smallest the RFC defines); generating the lower tree takes about
+32,000 SHA-256 chain steps, a few milliseconds; the 31 unused lower leaves
+are erased with it. Capacity stays 1,024 signatures a top tree.
+
+### 4.3 Inside a secure enclave?
+
+**Not on today's Macs and PCs.** Apple's Secure Enclave runs only Apple's
+own key operations (P-256 keys that never leave it); a third party cannot
+run hash-based signing inside it. A TPM likewise offers fixed RSA and ECC
+operations. Intel's SGX enclaves are gone from client processors. So the
+key generation and signing run in the signer's process memory, and the
+enclave or TPM protects what is stored: the state file is encrypted under a
+wrapping key that never leaves the enclave or TPM, unwrapped only for the
+moment of advancing it, and the ephemeral keys are erased after use. The
+design is ready to move inside if programmable enclaves appear.
+
+### 4.4 Theft shows itself
+
+Every LMS signature carries its position. Two different files signed by
+the same tree at the same position are, to anyone holding both, public
+proof that the key was misused or stolen, and in a one-time scheme they
+also let others forge. So:
+- `stx_assess`, `stx_verify` and the catalogue treat any such pair as
+  revocation of the **whole** chain, and say why;
+- with two levels, the evidence is two different fresh keys certified at one
+  top position, equally visible;
+- the publisher publishes the pair as the revocation evidence, and rolls
+  over to a new key under a new certificate.
+
+### 4.5 Threat model (owner)
+
+- Protected: recovery, reuse and regeneration of spent keys.
+- Not protected: someone holding the live store and its key can sign at the
+  positions ahead; revocation, the catalogue and the theft rule of 4.4
+  handle it.
+- Where it runs: a decently secured Mac or modern Windows machine
+  (FileVault or BitLocker, the wrapping key in the keychain with the Secure
+  Enclave, or in the TPM). No hardware security module. Evil-maid and
+  similar physical attacks are out of scope.
+- The one silent way to reuse a position, restoring an old copy of the
+  store, is guarded twice: the signer refuses a position at or below the
+  highest in its public journal or the publisher's catalogue, and the store
+  is excluded from backups by default; if a reuse still happens, 4.4 makes
+  it visible.
+
+### 4.6 The state machine
+
+Astra's order is kept: consume (advance and persist the ratchet, erase the
+old seed) before computing any signature; prepare (with two levels: draw
+and build the fresh lower tree, certify it at the top position); finish
+once; erase the ephemeral key; on any failure the position is burned and
+nothing is emitted. The store file is replaced atomically (write, flush,
+rename).
 
 ## 5. Stages
 
 | Stage | Contents | Done when |
 |---|---|---|
 | FS0 | The nine primitives (`FS0-crypto-primitives.md`), owner-guided with a Fable instance | each section's own criteria |
-| FS1 | The carrier reader and the raw hash (spec sections 1-3): the 88-byte tail, front-copy equality, envelopes and sidecars (two handles), the total raw hash with both probes, the correction and the malformed-input rules; the `M_0` templates (Ed25519: zero only `s`; LMS: zero only the 67 chain words) | **first acceptance**: from the JSON vectors, rebuild each object, match its length and ordinary SHA-256, then the full STX hash against `trailer`; also `anchor_input_sha256`, `empty_raw_hash`, the LMS `candidate_k`, and the two LMS mutations |
+| FS1 | Our format's markers and records (renamed from Astra's example), then the carrier reader and the raw hash (spec sections 1-3): the 88-byte tail, front-copy equality, envelopes and sidecars (two handles), the total raw hash with both probes, the correction and the malformed-input rules; the `M_0` templates (Ed25519: zero only `s`; LMS: zero only the 67 chain words) | **first acceptance**: from Astra's JSON vectors (in their example format, to prove the mathematics), rebuild each object, match its length and ordinary SHA-256, then the full STX hash against `trailer`; also `anchor_input_sha256`, `empty_raw_hash`, the LMS `candidate_k`, and the two LMS mutations; then our own vectors in the renamed format, with the CMS checked by OpenSSL and OpenJDK |
 | FS2 | Verification: detached CMS on a trailer, and full verification of a file (address, signature, path to an independently configured anchor, usage, validity, revocation, publisher, product, channel, rollback floor, PQ-only policy) | a valid detached signature on a changed file fails full verification; an unauthorised root, an expired certificate, a classical issuer under PQ-only policy and a release below the floor each give their own outcome |
 | FS3 | The signer, built against the verifier: fixed templates, two-phase Ed25519 and LMS, self-verification before publishing; LMS enrolment with the ratchet as specified (`public_test_ratchet` first), the public cache (98,272 bytes) checked against the root; separate keys for tests, releases and certification | emitted signatures verified by independent verifiers |
-| FS4 | The workstation signer (section 4): store in the OS key storage, atomic replacement, the journal and catalogue index guard, consume before sign, burn on failure | the failure table exercised (crash before and after consume, lost output, restored old store refused by the guard, concurrent finish refused, exhaustion) |
+| FS4 | The workstation signer (section 4): the state encrypted under an enclave or TPM wrapping key, atomic replacement, the journal and catalogue guard, consume before sign, ephemeral lower keys (if two levels are chosen), erase after use, burn on failure, the same-position theft rule in the verifier | the failure table exercised (crash before and after consume, lost output, restored old store refused by the guard, concurrent finish refused, exhaustion) |
 | FS5 | The programs, the stub and the catalogue (section 6) | each program round-trips the fixtures; a catalogue fetch by self-hash verified end to end |
 | FS6 | Our own files signed; the mock-up dialogs; the malkuthsoft.com pages and the wiki page (section 7) | the acceptance matrix across both suites, both carriers and both front settings; a natively signed PE on Windows and thin, universal and bundled deliverables on macOS verified before and after the round trip |
 
@@ -171,7 +251,7 @@ Windows' catalog files are the closest existing idea to our catalogue: a
 signed list of hashes that vouches for files that carry no signature of
 their own.
 
-**Our programs** (proposed names; `_` only, no "seal"):
+**Our programs** (approved 2026-11-19; `_` only, no "seal"):
 
 | Program | Like | Task |
 |---|---|---|
@@ -245,10 +325,9 @@ installers, Plan Paint checking downloads) through the stx pin.
 
 ## 10. Open questions
 
-1. **The specification's own wording.** Its title ("Release Seal") and its
-   wire magic (`STXSEAL1` in the hash label, `STXHEAD1`, `STXTAIL1`) are
-   Astra's. Renaming the magic (for example to `STXSIGN1`) changes the hash
-   input, so the published vectors must be regenerated. Keep the wire magic
-   as published and rename only the title and prose, or rename both and have
-   Astra regenerate the vectors?
-2. **The program names** in section 6.
+1. **One level or two** (section 4.2): one HSS level (2,512-byte
+   signatures; the key for each position comes from the ratchet) or two
+   levels (4,916 bytes; the key that signs each file is generated fresh from
+   noise, used once and erased, and the ratchet only certifies it).
+   Recommendation: two levels, because it gives exactly the ephemeral keys
+   of ruling 17 with a standard wire format.
