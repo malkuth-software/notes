@@ -270,42 +270,57 @@ Rules for all nine (STXlib's own and the house style):
 - **Done when:** ACVP vectors pass and a certificate it issues validates
   under an independent verifier.
 
-## 11. Hash-to-curve on P-256 (required since 2026-11-19)
+## 11. P-256 ECDH and HPKE (required since 2026-11-19)
 
-- **Standard:** RFC 9380, suite `P256_XMD:SHA-256_SSWU_RO_`; P-256 as in
-  FIPS 186-5 and SEC 2.
-- **Needed for:** the macOS device contribution of
-  `FS-R-unbounded-signing.md` section 4.3, the one standard on every host:
-  hashing an epoch's input to a P-256 point with no known discrete
-  logarithm, which the Secure Enclave or the TPM then multiplies by its key.
-- **Depends on:** SHA-256 (expand_message_xmd).
-- **Scope:** P-256 field arithmetic, the simplified SWU map, the point
-  encoding the Security framework expects for a peer key; no scalar
-  multiplication by secrets (the enclave does that); constant time anyway,
-  since the input derives from secret state.
-- **Vectors:** RFC 9380 Appendix J test vectors for the suite.
-- **Done when:** the RFC vectors pass and the enclave accepts the encoded
-  points.
+- **Standards:** FIPS 186-5 and SEC 2 (P-256), RFC 9180 (HPKE: DHKEM(P-256,
+  HKDF-SHA256), base mode), RFC 5869 (HKDF).
+- **Needed for:** wrapping the signer's store to the device key
+  (`FS-R-unbounded-signing.md` section 4.4): the store is encrypted to the
+  device's public key, and opening it needs one ECDH inside the device.
+  Also the move to a new machine (re-wrapping to the new device's key).
+- **Depends on:** SHA-256 and HMAC (HKDF), ChaCha20-Poly1305 (section 13).
+- **Scope:** P-256 point validation and constant-time scalar
+  multiplication for the sender's side (the ephemeral key), the DHKEM
+  encapsulation, HKDF, the HPKE key schedule and seal/open in base mode; the
+  recipient's ECDH is delegated to the device provider (section 12) so the
+  device key never leaves the hardware.
+- **Vectors:** RFC 9180 Appendix A test vectors for DHKEM(P-256,
+  HKDF-SHA256) with ChaCha20-Poly1305; Wycheproof ECDH P-256 cases (invalid
+  points, which must be rejected).
+- **Done when:** the RFC vectors pass, invalid points are refused, and a
+  store wrapped on one host opens through a device on another host's
+  provider when re-wrapped to it.
+- *Withdrawn:* hash-to-curve (RFC 9380), which an earlier revision needed;
+  the device no longer enters any derivation.
 
 ## 12. Device key providers (platform code)
 
-- **Needed for:** the device contribution of `FS-R-unbounded-signing.md`
-  section 4.3 on each host. Platform calls, so they live in STXlib's
-  platform layer, one per host, behind one interface: create a
-  non-exportable P-256 key, return its public point, compute `x(K · Q)` for a
-  given point, delete the key; and report "no device" as its own result.
+- **Needed for:** opening the store (section 11): create a non-exportable
+  P-256 key, return its public point, compute the ECDH shared value with an
+  ordinary peer point (the HPKE ephemeral key), delete the key; report "no
+  device" as its own result. Platform calls, in STXlib's platform layer,
+  one per host behind one interface.
 - **macOS:** Security framework, a Secure Enclave key
   (`kSecAttrTokenIDSecureEnclave`), `SecKeyCopyKeyExchangeResult` with
-  standard ECDH.
-- **Windows:** CNG's Microsoft Platform Crypto Provider (TPM 2.0), an
-  ECDH P-256 key, `NCryptSecretAgreement`; confirm on hardware that the raw
-  shared value can be obtained (or derive through a KDF the provider offers,
-  identically on all hosts).
+  standard ECDH: the documented use.
+- **Windows:** CNG's Microsoft Platform Crypto Provider (TPM 2.0), an ECDH
+  P-256 key, `NCryptSecretAgreement`; confirm on hardware how the raw shared
+  value, or an HPKE-compatible derivation of it, is obtained.
 - **Linux:** TPM 2.0 commands over `/dev/tpmrm0`: a minimal marshaller for
-  CreatePrimary, Create, Load and ECDH_ZGen, written in STXlib (no
-  third-party TPM library), with the TPM's own error codes as results.
-- **Vectors:** the same derivation inputs give the same `D_e` against a
-  software reference with a known test key; the hardware paths are checked
-  against the software reference with keys created for the test.
-- **Done when:** each host's provider produces the reference results with a
-  test key and refuses cleanly where no device exists.
+  CreatePrimary, Create, Load and ECDH_ZGen, written in STXlib.
+- **Note:** devices may compute different values for the same inputs only
+  in the sense that each has its own key; nothing a device computes is ever
+  published, so verification of signed files never depends on it.
+- **Done when:** on each host a store wrapped to the device opens, and opening
+  without the device refuses cleanly.
+
+## 13. ChaCha20-Poly1305 (required since 2026-11-19)
+
+- **Standard:** RFC 8439.
+- **Needed for:** the AEAD of HPKE (section 11) that encrypts the store.
+- **Scope:** the AEAD only, constant time (ChaCha20 is naturally so;
+  Poly1305's arithmetic must be written without secret-dependent branches),
+  tag comparison in constant time.
+- **Vectors:** RFC 8439 section 2.8 and Appendix A; Wycheproof
+  ChaCha20-Poly1305 cases.
+- **Done when:** all vectors pass and a modified tag or ciphertext is refused.
