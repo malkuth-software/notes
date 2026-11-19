@@ -129,8 +129,11 @@ Rules for all nine (STXlib's own and the house style):
 - **Standard:** RFC 8554. Profiles for `stx_filesign`: HSS with L = 1,
   LMS_SHA256_M32_H10 (type 6), LMOTS_SHA256_N32_W4 (type 3), as in Astra's
   vectors; and, if the owner chooses two levels (FS-filesign section 4.2),
-  HSS with L = 2: a type 6 top tree over a fresh LMS_SHA256_M32_H5 (type 5)
-  lower tree. Support any L from 1 to 2 and both tree types.
+  HSS with L = 3 (ruling 18 in FS-filesign): an H20 or H15 codebook (types 8
+  and 7), H10 generation trees (type 6) and fresh H5 bottom trees (type 5).
+  Support any L from 1 to 8 (RFC 8554's range) and all five SHA-256 M32 tree
+  types, so this unit does not wait on the research in
+  `FS-R-unbounded-signing.md`.
 - **Depends on:** SHA-256 (and HMAC for the seal's ratchet, which lives in
   `stx_filesign`, not here).
 - **Scope:**
@@ -139,9 +142,11 @@ Rules for all nine (STXlib's own and the house style):
   - LMS: tree construction from the leaves' public keys, the authentication
     path, signing, verification (Algorithm 6a, including the root
     reconstruction);
-  - HSS with one or two levels: the public key and signature encodings
+  - HSS with any number of levels: the public key and signature encodings
     (`u32(L) || ...`), exact lengths (60-byte key; 2,512-byte signature with
-    one level, 4,916 bytes with two);
+    one level, 4,916 with two, about 7,800 with the three-level profile);
+  - sparse public-node storage for large trees: keep the upper levels, rebuild
+    a bottom subtree on demand and check it against them;
   - fresh lower-tree generation from caller-supplied entropy, for the
     two-level profile, with the tree's private material in erasable storage;
   - exposing the intermediate values the seal hashes: the candidate LM-OTS
@@ -241,3 +246,20 @@ Rules for all nine (STXlib's own and the house style):
   configuration); name constraints applied to the wrong names.
 - **Done when:** both fixtures' paths validate with their test roots at the
   vectors' `trust_time`, and each rejection case has its own outcome.
+
+## 10. SLH-DSA (only if chosen)
+
+- **Standard:** FIPS 205 (SLH-DSA, formerly SPHINCS+).
+- **Needed for:** construction (B) of `FS-R-unbounded-signing.md`: a
+  stateless, persistent fundamental key that certifies each new codebook.
+  Not needed otherwise.
+- **Depends on:** SHA-256 and SHA-512 (the SHA2 parameter sets) or SHAKE (not
+  in this list; SHA2 sets avoid it).
+- **Scope:** key generation, signing and verification for one or two SHA2
+  parameter sets (128s at 7,856-byte signatures is the likely choice: the
+  fundamental key signs rarely); the X.509 and CMS encodings in the IETF
+  documents for SLH-DSA, checked at implementation time.
+- **Vectors:** NIST ACVP SLH-DSA vectors; an independent implementation as
+  oracle.
+- **Done when:** ACVP vectors pass and a certificate it issues validates
+  under an independent verifier.

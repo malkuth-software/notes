@@ -109,6 +109,16 @@ verified both published fixtures, OpenSSL the Ed25519 one.
     on fresh noise and be generated and used inside a secure enclave;
     section 4 answers.)
 
+2026-11-19, fourth round:
+18. **Three levels, pre-sparsified, and no capacity limit.** A few extra
+    bytes on a large program are fine. The owner wants either three levels
+    built pre-sparsified, or a discovered mechanism that keeps a persistent
+    log, rotated forward, which signs new fresh keys that cannot be reused,
+    with no inherent limit: fundamental truth (persistent use), ephemeral
+    truth (one time only), and ratcheting (use of a seed); the codebook good
+    for about 100,000 generations. Finding this is the research of
+    `FS-R-unbounded-signing.md`.
+
 ## 3. What STXlib has and lacks
 
 Has: `stxlib::precedence` (BLAKE2s, WOTS+; its copyable `ChainState` and
@@ -167,6 +177,13 @@ Costs, computed from RFC 8554's sizes: the signature grows from 2,512 bytes
 tree, the smallest the RFC defines); generating the lower tree takes about
 32,000 SHA-256 chain steps, a few milliseconds; the 31 unused lower leaves
 are erased with it. Capacity stays 1,024 signatures a top tree.
+
+**Chosen: three levels, and no capacity limit** (ruling 18). The per-file
+signature is ordinary HSS with three levels (a ratcheted codebook, a
+generation tree, a fresh bottom tree): about 7,800 bytes. Rotation to a new
+codebook, certified by a persistent fundamental key and recorded in a
+public log, removes the limit. The design and what must be proved are in
+`FS-R-unbounded-signing.md`.
 
 ### 4.3 Inside a secure enclave?
 
@@ -325,9 +342,6 @@ installers, Plan Paint checking downloads) through the stx pin.
 
 ## 10. Open questions
 
-1. **One level or two** (section 4.2): one HSS level (2,512-byte
-   signatures; the key for each position comes from the ratchet) or two
-   levels (4,916 bytes; the key that signs each file is generated fresh from
-   noise, used once and erased, and the ratchet only certifies it).
-   Recommendation: two levels, because it gives exactly the ephemeral keys
-   of ruling 17 with a standard wire format.
+None on this plan. The research brief `FS-R-unbounded-signing.md` ends in
+the owner's choice between its constructions (a chained LMS rotation, an
+SLH-DSA fundamental key, or a newly found mechanism).
