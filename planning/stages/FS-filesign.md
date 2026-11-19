@@ -248,8 +248,8 @@ also let others forge. So:
 - The one silent way to reuse a position, restoring an old copy of the
   store, is guarded twice: the signer refuses a position at or below the
   highest in its public journal or the publisher's catalogue, and the store
-  is excluded from backups by default; if a reuse still happens, 4.4 makes
-  it visible.
+  is excluded from backups by default. In the combined construction (ruling
+  20) a restored store is simply a fork, and forks are harmless.
 
 ### 4.6 The state machine
 
