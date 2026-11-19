@@ -57,6 +57,65 @@ and stapling come first, STX signing last).
 The signature is ordinary CMS (RFC 5652) with X.509 certificates: OpenJDK
 verified both published fixtures, OpenSSL the Ed25519 one.
 
+## 1.1 The format, as the owner tightened it (2026-11-19)
+
+The owner's specification, from a discussion of 2026-11-19 ("this is the
+way"): **file, hash, metadata, certificate**.
+
+```text
+signed file:      [ payload ... ][ self | size | name | version | platform | cert ]
+commitment chunk:                [ self | size | name | version | platform | cert ]
+```
+
+- **`self`** is the circular hash of the **entire** file, from its first
+  byte to the end of `cert`. It sits early in the trailer, before the
+  metadata and the certificate, and the file is still genuinely
+  self-referential: hashing the whole file gives `self`.
+- **`cert`** is last, as is traditional, and is a conventional CMS
+  SignedData container with X.509 certificates, so Windows and macOS (and
+  `openssl`, `certutil -dump`, `security cms`) can parse it even where they
+  do not recognise the algorithms inside. It endorses `self`.
+- **The metadata** (size, name, version, platform) are discovery hints. They
+  are inside the whole-file hash, so a downloaded file with altered metadata
+  fails, but in a detached chunk they are not authenticated and need not be:
+  "its preventing executable compromise, not metadata tampering that
+  matters. metadata tampering is harmless in this concept" (owner).
+- **The commitment chunk** `self ... cert` can be cut off the end of the file
+  and distributed alone. It is small, and it is literally a fragment of the
+  signed file, not a separate signature made for distribution.
+- **An update store** is a rollup of commitment chunks. A client checks that
+  each chunk's `cert` endorses its `self` under a pinned publisher identity,
+  picks what it wants by the hints, fetches the file by `self` from any
+  source, hashes the whole file, and accepts it only if the result is
+  `self`. The file it receives ends with the same chunk.
+- **The boundary** (owner): someone who can produce a valid certificate
+  under the publisher's identity can replace the publisher entirely; that is
+  outside what the format protects. It protects against anyone who controls
+  distribution, mirrors, update servers or the network, but not the signing
+  authority.
+
+What changes from Astra's layout, and what does not:
+- `self` moves from the very end to the start of the trailer, and the
+  certificate becomes the last object. The mathematics is unchanged: the
+  circular hash excludes `self` from its prefix label wherever it sits and
+  handles it through the correction term, so its position is a format
+  choice (FS1 rewrites the label and template for this order);
+- the metadata join the prefix label `W`;
+- the front-record option and the 88-byte fixed tail of Astra's example
+  format go; a locator for the trailer is still needed (question 1);
+- for a native executable, the chunk is the sidecar; the OS still loads the
+  unchanged native file.
+
+In the combined construction (FS-R 4.2 and 4.4), `cert` carries the whole
+chain in ordinary X.509 form: the codebook's certificate (issued by the
+SLH-DSA fundamental key), the epoch key's certificate (issued
+deterministically by the codebook leaf, an LMS signature), and the epoch
+key's SLH-DSA signature over `self`. Sizes: about 21.8 KB a chunk with the
+codebook certificate, about 13.6 KB if a rollup carries each codebook
+certificate once. Deterministic issuance means the epoch certificate's
+serial number and validity are derived from the epoch, never from a clock
+(FS-R 4.2, challenge 2).
+
 ## 2. Owner rulings
 
 2026-11-19, first round:
@@ -141,6 +200,17 @@ verified both published fixtures, OpenSSL the Ed25519 one.
     (macOS) or the TPM 2.0 (Windows, Linux) on a hashed point. Moving to a
     new machine is re-enrolment under the fundamental key; there is no
     portable device key. A stolen store alone cannot sign.
+22. **The format is file, hash, metadata, certificate** (section 1.1): `self`
+    early in the trailer and still the hash of the whole file; a
+    conventional, OS-parsable CMS certificate last; unauthenticated metadata
+    hints; the trailer as a detachable commitment chunk; update stores as
+    rollups of chunks.
+23. **No million-leaf build, and device outputs may differ** (owner's
+    constraints on ruling 21). The revision that meets them is FS-R 4.4: a
+    lazy two-level codebook, and the device key used only to open the store
+    (HPKE with standard ECDH), so it never enters a derivation and
+    verification is identical everywhere. Proposed by the coordinator under
+    those constraints.
 
 ## 3. What STXlib has and lacks
 
@@ -313,13 +383,14 @@ their own.
 | `stx_fetch` | none | fetch a file from a catalogue by self-hash and verify it |
 | `stx_unpack` | `pkgutil --expand` | take the native payload out of a verified envelope |
 
-**The metadata stub:** name, version, public key, self-hash. Proposed form:
-a small text record (the key as its certificate fingerprint, the self-hash
-as the 64-byte address in hex), itself signed, so the stub is self-addressed
-too.
+**The metadata stub** is the commitment chunk of section 1.1 (ruling 22):
+self-hash, size, name, version, platform and the certificate, cut from the
+end of the signed file. The public key travels in the certificate.
 
-**The catalogue (accepted):** a signed list of stubs, hosted on
-malkuthsoft.com. A client pins a publisher certificate, downloads and
+**The catalogue (accepted):** a rollup of commitment chunks, hosted on
+malkuthsoft.com; since each chunk carries its own proof, the rollup itself
+needs no separate signature (it may still be a signed file for
+convenience). A client pins a publisher certificate, downloads and
 verifies the catalogue, picks a version, and asks the server for the file
 with that self-hash; what arrives must hash to that self-hash and verify
 under the pinned key. Any server or mirror can then serve any file, and no
@@ -373,6 +444,12 @@ installers, Plan Paint checking downloads) through the stx pin.
 
 ## 10. Open questions
 
-None on this plan. The research brief `FS-R-unbounded-signing.md` ends in
-the owner's choice between its constructions (a chained LMS rotation, an
-SLH-DSA fundamental key, or a newly found mechanism).
+1. **Finding the trailer from the end of the file.** With the certificate
+   last, a reader needs to know where the trailer starts. Options: (a) a
+   small fixed locator after the certificate (its length and a magic, about
+   12 bytes), so the certificate is the last *object* but not the last byte;
+   (b) no locator: the trailer starts with a magic and its length, and the
+   reader searches backwards, accepting the first candidate that parses and
+   whose hash check succeeds (a payload containing the magic can then only
+   cost time, never security). Recommendation: (a), because it reads in
+   constant time and never scans a payload.
