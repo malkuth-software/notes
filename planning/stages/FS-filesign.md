@@ -127,6 +127,14 @@ verified both published fixtures, OpenSSL the Ed25519 one.
     root and provably unique. FS-R section 4.1 quantifies what a fork
     exposes (one-time key reuse: about 2^45 work to forge after two uses)
     and how the theft rule contains it.
+20. **Combine the stateless alternative with the ratchet; drop the theft
+    rule.** "We are not psychic or omnipotent": the theft rule cannot be
+    enforced, only the user trusted. With both combined, forks cannot
+    collide; only someone who actually steals the codebook and the private
+    key can endorse files, and then the key is compromised and out of our
+    hands. The construction is FS-R section 4.2: deterministic one-time
+    certificates of per-epoch SLH-DSA keys under a ratcheted LMS codebook,
+    files signed by the epoch's SLH-DSA key, about 10.7 KB a file.
 
 ## 3. What STXlib has and lacks
 
@@ -187,7 +195,9 @@ tree, the smallest the RFC defines); generating the lower tree takes about
 32,000 SHA-256 chain steps, a few milliseconds; the 31 unused lower leaves
 are erased with it. Capacity stays 1,024 signatures a top tree.
 
-**Chosen: three levels, and no capacity limit** (ruling 18). The per-file
+**Chosen: the combined construction** (rulings 18 and 20; FS-R section
+4.2), which replaced the plain three levels below. Earlier choice,
+superseded in its details: **three levels, and no capacity limit** (ruling 18). The per-file
 signature is ordinary HSS with three levels (a ratcheted codebook, a
 generation tree, a fresh bottom tree): about 7,800 bytes. Rotation to a new
 codebook, certified by a persistent fundamental key and recorded in a
@@ -206,7 +216,13 @@ wrapping key that never leaves the enclave or TPM, unwrapped only for the
 moment of advancing it, and the ephemeral keys are erased after use. The
 design is ready to move inside if programmable enclaves appear.
 
-### 4.4 Theft shows itself
+### 4.4 Theft shows itself (superseded by ruling 20)
+
+Ruling 20 drops this rule: it cannot be enforced, and in the combined
+construction honest forks are identical, so a different signature at one
+codebook leaf can only come from a stolen store. The text below is kept as
+the reasoning that led there.
+
 
 Every LMS signature carries its position. Two different files signed by
 the same tree at the same position are, to anyone holding both, public

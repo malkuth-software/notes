@@ -154,7 +154,11 @@ Rules for all nine (STXlib's own and the house style):
   - a signing interface that takes the leaf's private elements from the
     caller (key derivation and state are `stx_filesign`'s job), and the
     two-phase preparation (leaf index, randomiser `C`, `K_q`, siblings
-    before the message).
+    before the message);
+  - **a caller-supplied randomiser `C`**: the chosen construction derives
+    `C` deterministically from the leaf secret and the message, so that two
+    copies of a store sign byte-identically (FS-R section 4.2); the unit
+    takes `C` as an input rather than drawing it.
 - **Vectors:** RFC 8554 Appendix F test cases (both); the seal's own LMS
   fixture (`docs/release-seal/stx-release-seal-v1-vectors.json`); an
   independent verifier as oracle (for example the Cisco reference
@@ -247,12 +251,14 @@ Rules for all nine (STXlib's own and the house style):
 - **Done when:** both fixtures' paths validate with their test roots at the
   vectors' `trust_time`, and each rejection case has its own outcome.
 
-## 10. SLH-DSA (only if chosen)
+## 10. SLH-DSA (required since 2026-11-19)
 
 - **Standard:** FIPS 205 (SLH-DSA, formerly SPHINCS+).
-- **Needed for:** construction (B) of `FS-R-unbounded-signing.md`: a
-  stateless, persistent fundamental key that certifies each new codebook.
-  Not needed otherwise.
+- **Needed for:** the chosen construction (`FS-R-unbounded-signing.md`
+  section 4.2): the persistent fundamental key that certifies codebooks,
+  **and** each epoch's key, derived deterministically from a ratchet step,
+  that signs every file. Required: key generation from given seeds (FIPS
+  205's internal key generation), randomised signing, verification.
 - **Depends on:** SHA-256 and SHA-512 (the SHA2 parameter sets) or SHAKE (not
   in this list; SHA2 sets avoid it).
 - **Scope:** key generation, signing and verification for one or two SHA2

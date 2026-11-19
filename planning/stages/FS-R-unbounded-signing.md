@@ -44,6 +44,16 @@ private key**. The owner's further points:
   hidden state **at the same depth** could help recover the hidden state.
   Section 4.1 answers this, with numbers.
 
+### 1.2 Combine the two (owner, 2026-11-19, later)
+
+"We are not psychic or omnipotent. We cannot meaningfully enforce the theft
+rule; all we can do is trust the user." So: use the stateless alternative,
+**combined** with the ratchet. Doing both at once is a cryptographic
+challenge, but it gives the benefit that **you can fork all you like, and
+forking cannot collide**. Only someone actually stealing the codebook and
+the private key can realistically endorse files, and then the key is
+compromised and it is out of our hands. Section 4.2 is that construction.
+
 ## 2. Requirements, as stated for the research
 
 | # | Requirement |
@@ -51,7 +61,7 @@ private key**. The owner's further points:
 | R1 | No inherent limit on the number of signatures a publisher identity can make |
 | R2 | A spent key can never be recovered, reused or regenerated from anything kept |
 | R3 | The key that signs a file is ephemeral: fresh from noise, used once, erased |
-| R4 | Misuse is evident: two different signatures at one position, at any level, prove theft and void the chain |
+| R4 | Forks are harmless: any number of copies of a store, used at once, produce no reuse of any one-time key and no forging power for anyone (owner, superseding "misuse is evident": the theft rule cannot be enforced) |
 | R5 | The private state is small and moves only forward (a ratcheted seed) |
 | R6 | A public, append-only log records every forward rotation, so anyone can follow the chain from the fundamental key to the current one |
 | R7 | The codebook (the ratcheted top layer) covers about 100,000 generations before it must rotate |
@@ -59,7 +69,7 @@ private key**. The owner's further points:
 | R9 | Each file's signature stays verifiable by standard tools wherever the construction allows (RFC 8554 HSS, RFC 9708 CMS, RFC 9802 X.509) |
 | R10 | The threat model of `FS-filesign.md` 4.5: theft of the live store lets the thief sign ahead, which R4 and revocation expose; past positions stay safe |
 | R11 | Signing moves to a new machine by transferring the store and the private key (owner, 2026-11-19) |
-| R12 | Forks (two stores from one, used at once) are not prevented; their consequences are stated, detected and contained (section 4.1) |
+| R12 | Forks are not prevented and need no detection: R4 makes them safe (section 4.2) |
 
 ## 3. What is already known
 
@@ -215,6 +225,99 @@ would lose the owner's main property: with no positions there is no "past",
 so a stolen secret signs anything, and no fork or theft leaves evidence.
 The rotating design keeps both.
 
+### 4.2 The combined construction (chosen): forks cannot collide
+
+The idea in one sentence: **everything a store signs with a one-time key is
+a deterministic function of the store's state, and everything that varies
+from file to file is signed by a stateless key.** Two forks at the same
+state then produce *bit-identical* one-time signatures, which reveal
+nothing new (the table in 4.1 counts *different* messages), and their
+differing files are signed by a key built to sign any number of messages.
+
+The layers:
+
+| Layer | Owner's term | Mechanism | Changes when |
+|---|---|---|---|
+| Fundamental | fundamental truth | an SLH-DSA key (stateless, persistent), offline; it certifies each codebook's root (X.509, RFC 9802) | never; rotation to a new codebook |
+| Codebook | ratcheted seed | an LMS tree (H20: 1,048,576 leaves, one per epoch, the owner's "100k generations" with room); leaf `e`'s one-time key comes from the ratchet step `S_e` | rotation when it runs out |
+| Epoch key | (fundamental within its epoch) | an SLH-DSA key derived **deterministically** from `S_e` (FIPS 205 key generation from seeds); codebook leaf `e` signs its public key **deterministically** (the LMS randomiser `C` derived from `S_e` and the message, not drawn fresh) | each epoch: by time or by count, the owner's choice |
+| File signature | ephemeral truth | the epoch key signs the file's 64-byte address with SLH-DSA's randomised signing (fresh noise each time); optionally it signs a fresh one-time bottom tree instead, which signs the file | every file |
+
+Why forks cannot collide:
+- two stores at the same state `S_e` derive the same epoch key, the same
+  certificate message and the same `C`, so codebook leaf `e` produces the
+  **same signature** in both: one message, one signature, no reuse;
+- they advance the ratchet the same way, so every later epoch's certificate
+  is identical too, whenever each fork reaches it;
+- the files they sign differ, but those are signed by the epoch's SLH-DSA
+  key, which picks a pseudorandom position among about 2^64 and uses
+  few-time (FORS) keys there, so even many forks signing many files stay
+  within its stated security (up to 2^64 signatures a key);
+- a **different** signature at a codebook leaf can only come from someone
+  who builds a different epoch key for that leaf, which needs the leaf's
+  secret: the stolen store. That is the owner's line: only theft of the
+  codebook and private key endorses files.
+
+What the ratchet still gives (the owner's main property):
+- at the end of an epoch the store advances `S_e` to `S_{e+1}` and erases
+  `S_e` and the epoch's SLH-DSA secret; a store taken later cannot sign in
+  any closed epoch: **no new old signatures**;
+- a fork copied before an epoch closed can still sign in it; that is the
+  user's own copy, trusted by design.
+
+Moving a store to a new machine (R11) is then simply copying it with its
+private key; erasing the source afterwards is good hygiene, no longer a
+safety requirement, and `stx_keys move` does both.
+
+What it gives up: misuse can no longer be detected (honest forks are
+identical by construction, so there is nothing to compare), and a thief
+with the live store signs in the current and later epochs indistinguishably.
+The owner accepts both.
+
+Sizes and costs (per file, with an H20 codebook; the codebook's own
+certificate from the fundamental key travels once, in the catalogue or the
+file's certificate list):
+
+| Epoch key parameter set | Per-file signature data |
+|---|---|
+| SLH-DSA-SHA2-128s (small, slower signing) | about 10.7 KB |
+| SLH-DSA-SHA2-128f (fast signing) | about 20.0 KB |
+| SLH-DSA-SHA2-192s | about 19.1 KB |
+| SLH-DSA-SHA2-256s | about 32.7 KB |
+
+(Each is the SLH-DSA signature plus the epoch public key plus the 2,828-byte
+LMS codebook signature.) Deriving an epoch key costs one SLH-DSA key
+generation per epoch; signing costs one SLH-DSA signature per file
+(fractions of a second for the "s" sets, milliseconds for "f").
+
+The cryptographic challenge, stated for the research:
+1. **Deterministic one-time signing is safe.** RFC 8554 says the randomiser
+   `C` is random; here it is a PRF of the leaf secret and the message (as
+   EdDSA derives its nonce). Verifiers cannot tell. Prove that a PRF-derived
+   `C` keeps LMS's security, including against multi-target attacks, and
+   that identical inputs give identical bytes on every machine.
+2. **Nothing else above the file layer may use randomness or machine state**
+   (time, counters, host identifiers): any such input would make forks
+   produce different certificate messages at one leaf, which is the
+   collision this design exists to prevent. Epochs change by an input both
+   forks see identically, or the certificate must not depend on which fork
+   changed it.
+3. **The epoch SLH-DSA key's budget is shared by all forks.** With the
+   standard parameter sets (2^64) this is moot; if a smaller set with a
+   lower signature limit is chosen to shrink signatures, the limit must hold
+   for all forks together, with margin.
+4. **Forward security across epochs and rotations:** stealing the store in
+   epoch `e` gives no signature in any epoch before `e`, at any layer.
+5. **The binding to the file address** is unchanged: the circular address
+   construction of the specification, with the SLH-DSA epoch signature in
+   the place of the per-file signature (its equation and template, the part
+   zeroed in `M_0`, must be worked out for SLH-DSA as Astra did for Ed25519
+   and LMS).
+
+Sections 4 and 4.1 stay as the reasoning that led here; where they differ
+(the theft rule, ratchet-derived certifying keys that differ between
+forks), this section replaces them.
+
 ## 5. What the research must establish
 
 1. **Forward security across rotations:** with the ratchet and erasure,
@@ -225,10 +328,9 @@ The rotating design keeps both.
    stated bound on its own signatures (2^64), each of which certifies a
    codebook of about a billion file signatures; with (A), no bound but a
    growing chain. Say what each costs a verifier.
-3. **Theft evidence is complete:** every reuse of a one-time key at any level
-   yields a publicly checkable pair, and no honest behaviour produces one;
-   and the forgery work after r reuses at a certifying level (section 4.1,
-   from about 2^45 at r = 2), with and without a few-time scheme there.
+3. **Forks cannot collide:** the five points of section 4.2's challenge,
+   proved, with a reference implementation that runs two forks side by side
+   and shows byte-identical certificates and no reused one-time key.
 4. **The ephemeral bottom gains what it claims:** the signing key of a file
    is independent of all stored state; say what this protects against
    beyond the ratchet alone (a stolen store yields no key for any signature
