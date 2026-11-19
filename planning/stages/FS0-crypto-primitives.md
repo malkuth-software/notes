@@ -1,6 +1,6 @@
 # FS0: cryptographic primitives for STXlib (handoff)
 
-Written by the GUI.Forms coordinator, 2026-11-19, for the owner and the
+Written by the GUI.Forms coordinator, 2026-11-19 (two-level HSS added the same day), for the owner and the
 Fable instance the owner will guide through these implementations
 ("I want to hand-hold those implementations myself"). Each section below
 stands alone: it can be designed, built and reviewed without the others,
@@ -126,8 +126,11 @@ Rules for all nine (STXlib's own and the house style):
 
 ## 6. LMS and HSS (hash-based signatures)
 
-- **Standard:** RFC 8554. Profile for the seal: HSS with L = 1,
-  LMS_SHA256_M32_H10 (type 6), LMOTS_SHA256_N32_W4 (type 3).
+- **Standard:** RFC 8554. Profiles for `stx_filesign`: HSS with L = 1,
+  LMS_SHA256_M32_H10 (type 6), LMOTS_SHA256_N32_W4 (type 3), as in Astra's
+  vectors; and, if the owner chooses two levels (FS-filesign section 4.2),
+  HSS with L = 2: a type 6 top tree over a fresh LMS_SHA256_M32_H5 (type 5)
+  lower tree. Support any L from 1 to 2 and both tree types.
 - **Depends on:** SHA-256 (and HMAC for the seal's ratchet, which lives in
   `stx_filesign`, not here).
 - **Scope:**
@@ -136,9 +139,11 @@ Rules for all nine (STXlib's own and the house style):
   - LMS: tree construction from the leaves' public keys, the authentication
     path, signing, verification (Algorithm 6a, including the root
     reconstruction);
-  - HSS with one level: the public key and signature encodings
-    (`u32(1) || ...`), exact lengths (60-byte key, 2,512-byte signature for
-    this profile);
+  - HSS with one or two levels: the public key and signature encodings
+    (`u32(L) || ...`), exact lengths (60-byte key; 2,512-byte signature with
+    one level, 4,916 bytes with two);
+  - fresh lower-tree generation from caller-supplied entropy, for the
+    two-level profile, with the tree's private material in erasable storage;
   - exposing the intermediate values the seal hashes: the candidate LM-OTS
     public key `K'` and the candidate root `T'`;
   - a signing interface that takes the leaf's private elements from the
