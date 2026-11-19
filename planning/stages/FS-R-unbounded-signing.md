@@ -318,6 +318,73 @@ Sections 4 and 4.1 stay as the reasoning that led here; where they differ
 (the theft rule, ratchet-derived certifying keys that differ between
 forks), this section replaces them.
 
+### 4.3 A device key in the secure enclave (proposed, 2026-11-19)
+
+The owner asked whether a private key, reused at every step when the epoch
+key is generated and kept in the secure enclave, can be combined with this.
+**Yes**, and it adds a property worth having: the store alone stops being
+enough to sign.
+
+**The derivation.** Each epoch's seeds mix two secrets through a hash-based
+key derivation (HKDF-SHA512, or HMAC-SHA512 as the ratchet already uses):
+- the ratchet step `S_e`, kept in the store (forward secure, erased at the
+  epoch's end);
+- a device contribution `D_e = PRF_K(I || e || SHA-256(S_e))`, computed
+  **inside** the enclave or TPM with the device key `K`, which never leaves
+  it. `K` is the same at every epoch; its input changes.
+
+`epoch seeds = KDF(S_e, D_e, I, e)`, and the codebook leaf's one-time key
+for `e` is derived the same way. Everything stays deterministic, so two
+copies of a store **on the same machine** still produce identical
+certificates (forks cannot collide, section 4.2).
+
+**What each platform's enclave can compute.** Neither runs our code; each
+offers a fixed operation that can serve as the PRF:
+- **Windows (TPM 2.0):** an HMAC key that cannot be exported, used with
+  the TPM's own HMAC command: `D_e = HMAC-SHA256_K(...)` computed in the TPM.
+  Hash-based, so it keeps the quantum-resistant footing. (Which Windows API
+  reaches TPM HMAC without raw TPM commands is to check.)
+- **macOS (Secure Enclave):** only P-256 keys (signing and key agreement).
+  The PRF is elliptic-curve Diffie-Hellman against a point with no known
+  discrete logarithm: hash the input to a P-256 point `Q` (RFC 9380
+  hash-to-curve), have the enclave compute the shared secret `K · Q`
+  (`SecKeyCopyKeyExchangeResult`), and hash it. It is deterministic. Taking
+  `Q` from a hash matters: deriving a peer key from `S_e` instead would let
+  anyone holding the store compute the same secret from the enclave's public
+  key. This contribution is classical only: a quantum attacker who has the
+  store and the enclave's public key could recover `K`.
+
+**What it buys.** Because the KDF needs both inputs, the epoch keys stay
+unknown while **either** secret stays unknown:
+- a stolen store without the device yields nothing, not even signatures in
+  the current epoch, provided the epoch's SLH-DSA secret is not kept in the
+  store but re-derived through the enclave for each signature (an SLH-DSA
+  key generation per signature: milliseconds for the "s" sets' top tree);
+- the device key alone yields nothing for a closed epoch, because `S_e` is
+  gone;
+- against a quantum attacker the macOS contribution falls away, and the
+  design is back to section 4.2's guarantees (the store plus the hash-based
+  ratchet), no worse.
+
+**What it costs: moving to a new machine.** A key in the Secure Enclave
+cannot be exported or imported; a TPM key can be duplicated only if its
+policy allowed it at creation. So copying the store to another machine no
+longer moves the power to sign. Two ways to keep R11:
+- **re-enrolment:** the new machine creates its own device key and a new
+  codebook, which the fundamental key certifies (a rotation recorded in the
+  log); the public identity is unchanged, since files trace to the same
+  fundamental key;
+- **a portable device key:** `K` is an ordinary 32-byte secret, sealed by
+  the enclave or TPM at rest and exported only under the user's explicit
+  action and passphrase; it is then in process memory for each derivation.
+  Portable, but weaker than a key that never leaves the hardware.
+
+Recommendation: the hardware key with re-enrolment, the portable key as a
+setting for users who must move stores.
+
+**Forks across machines** become inert rather than harmless: a copy of the
+store on a machine without the device key cannot sign at all.
+
 ## 5. What the research must establish
 
 1. **Forward security across rotations:** with the ratchet and erasure,

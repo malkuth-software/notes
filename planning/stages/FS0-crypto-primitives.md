@@ -269,3 +269,21 @@ Rules for all nine (STXlib's own and the house style):
   oracle.
 - **Done when:** ACVP vectors pass and a certificate it issues validates
   under an independent verifier.
+
+## 11. Hash-to-curve on P-256 (only if the enclave device key is adopted)
+
+- **Standard:** RFC 9380, suite `P256_XMD:SHA-256_SSWU_RO_`; P-256 as in
+  FIPS 186-5 and SEC 2.
+- **Needed for:** the macOS device contribution of
+  `FS-R-unbounded-signing.md` section 4.3: hashing an epoch's input to a
+  P-256 point with no known discrete logarithm, which the Secure Enclave then
+  multiplies by its key. Windows uses TPM HMAC instead and needs none of
+  this.
+- **Depends on:** SHA-256 (expand_message_xmd).
+- **Scope:** P-256 field arithmetic, the simplified SWU map, the point
+  encoding the Security framework expects for a peer key; no scalar
+  multiplication by secrets (the enclave does that); constant time anyway,
+  since the input derives from secret state.
+- **Vectors:** RFC 9380 Appendix J test vectors for the suite.
+- **Done when:** the RFC vectors pass and the enclave accepts the encoded
+  points.
