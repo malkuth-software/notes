@@ -359,7 +359,8 @@ unknown while **either** secret stays unknown:
 - a stolen store without the device yields nothing, not even signatures in
   the current epoch, provided the epoch's SLH-DSA secret is not kept in the
   store but re-derived through the enclave for each signature (an SLH-DSA
-  key generation per signature: milliseconds for the "s" sets' top tree);
+  key generation per signature, which rebuilds only its top tree: a small
+  fraction of a second, to be measured);
 - the device key alone yields nothing for a closed epoch, because `S_e` is
   gone;
 - against a quantum attacker the macOS contribution falls away, and the
