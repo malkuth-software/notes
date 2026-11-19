@@ -153,7 +153,7 @@ valid signatures at one position, and each voids the chain from that
 codebook down. Verifiers and the catalogue check for them; the publisher
 rotates under the fundamental key and revokes the voided codebook.
 
-## 4.1 Repeated use at one depth, forks and moving a store
+### 4.1 Repeated use at one depth, forks and moving a store
 
 **The owner's suspicion is right, and the numbers show how much.** What
 leaks is not the hidden seed: the hash functions keep it hidden. What leaks
