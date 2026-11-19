@@ -417,6 +417,66 @@ Consequences:
 - moving to a new machine is re-enrolment: a new device key and a new
   codebook, certified by the fundamental key and recorded in the log.
 
+### 4.4 Revision: no per-leaf device calls, a lazy codebook, the device wraps the store (2026-11-19, later)
+
+Two objections to 4.3 as written, and the owner's constraints:
+- **Building the codebook.** An LMS root commits to every one-time key
+  under it. If each leaf's key depended on the device, building a
+  million-leaf codebook would take about a million hardware operations;
+  sparse storage cuts the nodes kept, not the work to make the root. The
+  owner: "I do not want to generate a million leafs to begin signing or in a
+  typical installation."
+- **A portable hardware derivation is not established.** Apple documents
+  Secure Enclave P-256 ECDH, but not that it accepts every hash-to-curve
+  point or that its outputs match a TPM's. The owner: "different derivation
+  outputs are tolerable if everyone can verify them the same way."
+
+The revision meets both:
+
+**1. The codebook is built lazily, in two levels.** Instead of one H20
+tree, the codebook is HSS with two levels: a top H10 tree whose 1,024 leaves
+each certify a sub-codebook, an H10 tree of 1,024 epochs, built only when
+the previous one runs out. Capacity stays 1,048,576 epochs; the first build
+is two trees of 1,024 leaves (about 2 million SHA-256 chain steps, well under
+a second); every later sub-codebook is another 1,024 leaves. Everything is
+derived from the ratchet, so copies of a store build identical
+sub-codebooks and forks still cannot collide. (This is MMM's lazy
+generation, section 3, with a fixed fan-out.)
+
+**2. The device no longer enters any derivation; it wraps the store.** Every
+key, certificate and signature is derived from the ratchet by hashing
+alone, so verification never depends on what a device computed and is the
+same everywhere. The device's job is to make the stored state unusable
+without it: the store is encrypted with HPKE (RFC 9180) to the device's
+non-exportable P-256 key (DHKEM(P-256, HKDF-SHA256) with ChaCha20-Poly1305).
+Opening it needs one ECDH inside the device with an **ordinary** ephemeral
+public point, the documented use on every platform (Secure Enclave
+key agreement; TPM `ECDH_ZGen` on Windows and Linux). No hash-to-curve is
+needed, and it does not matter that devices compute different values,
+because nothing they compute is ever published.
+
+What each property becomes:
+- **a stolen store alone signs nothing**: without the device it cannot be
+  opened (as in 4.3);
+- **no new old signatures**: the ratchet, unchanged;
+- **forks cannot collide**: the plaintext state is what determines every
+  signature, and copies have the same state (4.2, unchanged);
+- **startup cost**: two small trees, not a million leaves;
+- **moving to a new machine** becomes simple without a portable key: the
+  old machine opens the store and re-wraps it to the new machine's device
+  key (HPKE to its public key), then erases its copy. The secret never
+  leaves a device-wrapped form except in process memory during the move.
+  Re-enrolment (owner's choice in 4.3) stays available and remains the
+  answer when the old machine is gone;
+- **quantum**: the wrapping is classical (P-256); a quantum attacker holding
+  the stored blob could open it, and the design falls back to 4.2's
+  guarantees, no worse. A hybrid with ML-KEM in software is possible later,
+  but its key could not live in today's enclaves.
+
+The one standard of 4.3 is replaced by this one: **the device key is a
+non-exportable P-256 key used only to open the store, through HPKE's
+standard ECDH**; the derivation of keys is hash-only and device-free.
+
 ## 5. What the research must establish
 
 1. **Forward security across rotations:** with the ratchet and erasure,
