@@ -117,6 +117,46 @@ certificate once. Deterministic issuance means the epoch certificate's
 serial number and validity are derived from the epoch, never from a clock
 (FS-R 4.2, challenge 2).
 
+## 1.2 The certless form (owner, 2026-11-19)
+
+Two forms, one construction (ruling 25):
+
+```text
+signed:     [ payload ... ][ self | size | name | version | platform | cert ][ locator ]
+certless:   [ payload ... ][ self | size | name | version | platform ][ locator ]
+```
+
+- **Signed** (section 1.1): for signed builds on trusted hardware; `self`
+  is endorsed by the certificate.
+- **Certless:** the same trailer with no certificate. Its attestation chunk
+  (`self` ... `locator`, about a hundred bytes) can be produced and sliced
+  off like a signed one. It is a concise way to find a stored file, fetch it
+  by its hash identity, and check that it is complete and unaltered. It
+  says nothing about who made it: anyone can produce one.
+
+**How the hash closes without a signature.** The circular hash's closing
+term comes from the signature equation (the `v` and `J` of the
+specification). With no signature both are fixed at zero, and the hash
+reduces to: `self` is the SHA3-512 of the labelled file with the `self`
+field left out, and hashing the whole file with the same function returns
+`self`. It is the degenerate case of the same function, with its own suite
+number in the descriptor, so:
+- one verifier handles both forms;
+- a certless trailer can never be read as a signed one, or a signed one
+  downgraded to certless (the suite is inside the hashed label);
+- `stx_verify` reports a certless file as "complete and unaltered,
+  unsigned", never as verified.
+
+**For files that cannot be changed** (a native executable that must stay
+byte-identical), the certless record is a sidecar whose `self` is the
+ordinary SHA3-512 of the unchanged file, marked as detached so it is not
+confused with a self-referential trailer.
+
+**Signed rollups of certless chunks.** A catalogue or update store can be
+one signed file whose payload is a list of certless chunks: a single
+signature then vouches for thousands of files, each still fetched by its
+hash and checked for completeness on arrival.
+
 ## 2. Owner rulings
 
 2026-11-19, first round:
@@ -225,6 +265,9 @@ serial number and validity are derived from the epoch, never from a clock
     parses the trailer forward; it never scans the payload. The certificate
     stays the last object; the locator is inside the whole-file hash and is
     part of the commitment chunk.
+25. **Two forms: signed and certless** (section 1.2). Certless trailers and
+    attestations carry no certificate; they are a concise way to find a
+    stored file, retrieve it by hash identity and verify it is complete.
 
 ## 3. What STXlib has and lacks
 
