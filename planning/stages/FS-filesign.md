@@ -118,6 +118,15 @@ verified both published fixtures, OpenSSL the Ed25519 one.
     truth (one time only), and ratcheting (use of a seed); the codebook good
     for about 100,000 generations. Finding this is the research of
     `FS-R-unbounded-signing.md`.
+19. **That approach is accepted** (owner): the store cannot make new old
+    signatures; rotation forward with a publishable root identity; pragmatic
+    use. Signing moves to a new machine by transferring the store and the
+    private key. Forks (an older copy of a store used alongside the current
+    one) are not prevented: security rests on the private key staying
+    private, and on each ephemeral product being provably linked to the
+    root and provably unique. FS-R section 4.1 quantifies what a fork
+    exposes (one-time key reuse: about 2^45 work to forge after two uses)
+    and how the theft rule contains it.
 
 ## 3. What STXlib has and lacks
 
