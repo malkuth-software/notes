@@ -63,8 +63,8 @@ The owner's specification, from a discussion of 2026-11-19 ("this is the
 way"): **file, hash, metadata, certificate**.
 
 ```text
-signed file:      [ payload ... ][ self | size | name | version | platform | cert ]
-commitment chunk:                [ self | size | name | version | platform | cert ]
+signed file:      [ payload ... ][ self | size | name | version | platform | cert ][ locator ]
+commitment chunk:                [ self | size | name | version | platform | cert ][ locator ]
 ```
 
 - **`self`** is the circular hash of the **entire** file, from its first
@@ -102,7 +102,8 @@ What changes from Astra's layout, and what does not:
   choice (FS1 rewrites the label and template for this order);
 - the metadata join the prefix label `W`;
 - the front-record option and the 88-byte fixed tail of Astra's example
-  format go; a locator for the trailer is still needed (question 1);
+  format go; the trailer is found through a small fixed locator after the
+  certificate (ruling 24);
 - for a native executable, the chunk is the sidecar; the OS still loads the
   unchanged native file.
 
@@ -210,7 +211,20 @@ serial number and validity are derived from the epoch, never from a clock
     lazy two-level codebook, and the device key used only to open the store
     (HPKE with standard ECDH), so it never enters a derivation and
     verification is identical everywhere. Proposed by the coordinator under
-    those constraints.
+    those constraints; **confirmed by the owner** (2026-11-19).
+24. **The trailer is found the typical way: a small fixed locator at the
+    end** (owner: "whatever the typical approach is"). Formats that append
+    data they cannot point to from a header end with a fixed-size record
+    that says where the data starts: PDF's `startxref` offset and `%%EOF`,
+    ZIP's end-of-central-directory record (whose backward search exists
+    only because ZIP allows a variable comment after it), and the footers of
+    self-extracting archives. So the file ends with a 16-byte locator: the
+    trailer's length as an unsigned 64-bit big-endian integer, then an 8-byte
+    magic (proposed `STXFTAIL`). A reader reads the last 16 bytes, checks the
+    magic and the length against the file size with checked arithmetic, and
+    parses the trailer forward; it never scans the payload. The certificate
+    stays the last object; the locator is inside the whole-file hash and is
+    part of the commitment chunk.
 
 ## 3. What STXlib has and lacks
 
@@ -444,12 +458,4 @@ installers, Plan Paint checking downloads) through the stx pin.
 
 ## 10. Open questions
 
-1. **Finding the trailer from the end of the file.** With the certificate
-   last, a reader needs to know where the trailer starts. Options: (a) a
-   small fixed locator after the certificate (its length and a magic, about
-   12 bytes), so the certificate is the last *object* but not the last byte;
-   (b) no locator: the trailer starts with a magic and its length, and the
-   reader searches backwards, accepting the first candidate that parses and
-   whose hash check succeeds (a payload containing the magic can then only
-   cost time, never security). Recommendation: (a), because it reads in
-   constant time and never scans a payload.
+None as of 2026-11-19.
