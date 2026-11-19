@@ -270,15 +270,14 @@ Rules for all nine (STXlib's own and the house style):
 - **Done when:** ACVP vectors pass and a certificate it issues validates
   under an independent verifier.
 
-## 11. Hash-to-curve on P-256 (only if the enclave device key is adopted)
+## 11. Hash-to-curve on P-256 (required since 2026-11-19)
 
 - **Standard:** RFC 9380, suite `P256_XMD:SHA-256_SSWU_RO_`; P-256 as in
   FIPS 186-5 and SEC 2.
 - **Needed for:** the macOS device contribution of
-  `FS-R-unbounded-signing.md` section 4.3: hashing an epoch's input to a
-  P-256 point with no known discrete logarithm, which the Secure Enclave then
-  multiplies by its key. Windows uses TPM HMAC instead and needs none of
-  this.
+  `FS-R-unbounded-signing.md` section 4.3, the one standard on every host:
+  hashing an epoch's input to a P-256 point with no known discrete
+  logarithm, which the Secure Enclave or the TPM then multiplies by its key.
 - **Depends on:** SHA-256 (expand_message_xmd).
 - **Scope:** P-256 field arithmetic, the simplified SWU map, the point
   encoding the Security framework expects for a peer key; no scalar
@@ -287,3 +286,26 @@ Rules for all nine (STXlib's own and the house style):
 - **Vectors:** RFC 9380 Appendix J test vectors for the suite.
 - **Done when:** the RFC vectors pass and the enclave accepts the encoded
   points.
+
+## 12. Device key providers (platform code)
+
+- **Needed for:** the device contribution of `FS-R-unbounded-signing.md`
+  section 4.3 on each host. Platform calls, so they live in STXlib's
+  platform layer, one per host, behind one interface: create a
+  non-exportable P-256 key, return its public point, compute `x(K · Q)` for a
+  given point, delete the key; and report "no device" as its own result.
+- **macOS:** Security framework, a Secure Enclave key
+  (`kSecAttrTokenIDSecureEnclave`), `SecKeyCopyKeyExchangeResult` with
+  standard ECDH.
+- **Windows:** CNG's Microsoft Platform Crypto Provider (TPM 2.0), an
+  ECDH P-256 key, `NCryptSecretAgreement`; confirm on hardware that the raw
+  shared value can be obtained (or derive through a KDF the provider offers,
+  identically on all hosts).
+- **Linux:** TPM 2.0 commands over `/dev/tpmrm0`: a minimal marshaller for
+  CreatePrimary, Create, Load and ECDH_ZGen, written in STXlib (no
+  third-party TPM library), with the TPM's own error codes as results.
+- **Vectors:** the same derivation inputs give the same `D_e` against a
+  software reference with a known test key; the hardware paths are checked
+  against the software reference with keys created for the test.
+- **Done when:** each host's provider produces the reference results with a
+  test key and refuses cleanly where no device exists.

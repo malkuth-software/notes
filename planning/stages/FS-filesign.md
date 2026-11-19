@@ -135,6 +135,12 @@ verified both published fixtures, OpenSSL the Ed25519 one.
     hands. The construction is FS-R section 4.2: deterministic one-time
     certificates of per-epoch SLH-DSA keys under a ratcheted LMS codebook,
     files signed by the epoch's SLH-DSA key, about 10.7 KB a file.
+21. **The enclave device key is adopted, as one standard on every host**
+    (FS-R section 4.3): each epoch's keys mix the ratchet step with
+    `K · Q_e`, computed by a non-exportable P-256 key in the Secure Enclave
+    (macOS) or the TPM 2.0 (Windows, Linux) on a hashed point. Moving to a
+    new machine is re-enrolment under the fundamental key; there is no
+    portable device key. A stolen store alone cannot sign.
 
 ## 3. What STXlib has and lacks
 

@@ -318,7 +318,12 @@ Sections 4 and 4.1 stay as the reasoning that led here; where they differ
 (the theft rule, ratchet-derived certifying keys that differ between
 forks), this section replaces them.
 
-### 4.3 A device key in the secure enclave (proposed, 2026-11-19)
+### 4.3 A device key in the secure enclave (adopted, 2026-11-19)
+
+**Adopted** (owner, 2026-11-19): "adopt it, default to it if it would also
+run on windows/linux hardware so we have one standard. accept on
+re-enrolment." The one standard is set out at the end of this section; the
+rest records how it was reached.
 
 The owner asked whether a private key, reused at every step when the epoch
 key is generated and kept in the secure enclave, can be combined with this.
@@ -381,10 +386,36 @@ longer moves the power to sign. Two ways to keep R11:
   Portable, but weaker than a key that never leaves the hardware.
 
 Recommendation: the hardware key with re-enrolment, the portable key as a
-setting for users who must move stores.
+setting for users who must move stores. **Owner: re-enrolment.** The
+portable key is not part of the standard.
 
 **Forks across machines** become inert rather than harmless: a copy of the
 store on a machine without the device key cannot sign at all.
+
+**The one standard (owner: one mechanism on every host).** TPM HMAC is not
+available in Apple's Secure Enclave, but P-256 key agreement is available in
+all three, so the device contribution is the same everywhere:
+
+`D_e = SHA-512(domain || x(K · Q_e))`, with `Q_e = hash_to_curve(I || e ||
+SHA-256(S_e))` (RFC 9380, `P256_XMD:SHA-256_SSWU_RO_`), and `K` a
+non-exportable P-256 key created in the device:
+
+| Host | Where `K` lives | The operation computing `K · Q_e` |
+|---|---|---|
+| macOS | Secure Enclave | `SecKeyCopyKeyExchangeResult` (ECDH, standard) on a Secure Enclave key |
+| Windows | TPM 2.0 | the Platform Crypto Provider's ECDH secret agreement on a TPM-resident P-256 key (`NCryptSecretAgreement`; to confirm on hardware), which issues the TPM's `ECDH_ZGen` |
+| Linux | TPM 2.0 | the TPM's `TPM2_ECDH_ZGen` command through `/dev/tpmrm0`, marshalled by STXlib (no third-party TPM library) |
+
+Consequences:
+- one derivation, one set of vectors, on every host;
+- the device contribution is classical (elliptic-curve Diffie-Hellman)
+  everywhere, so quantum resistance rests on the store's hash-based ratchet,
+  as section 4.2 already established; the device key adds protection against
+  every non-quantum thief of the store;
+- a machine without a Secure Enclave or a TPM 2.0 cannot sign under this
+  standard; it can verify, and it can be enrolled once it has the hardware;
+- moving to a new machine is re-enrolment: a new device key and a new
+  codebook, certified by the fundamental key and recorded in the log.
 
 ## 5. What the research must establish
 
