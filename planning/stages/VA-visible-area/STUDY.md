@@ -382,10 +382,14 @@ stage was written on gui_forms `claude/va1` and gui_forms_tests
 | Diagnostic overlay: unanswered owners red, clipped amber, an overflow line on the card; layout reasons in the visual inspection snapshot (`"viewport"`), which MCP's `inspect` reads | `invalidation_overlay`, `visual_inspection` |
 | Gate tests: the game case (a root taller than its window, then a canvas the browser hides partly, through a host event), design layout, nested contains and the floor, input, caret, semantics and replay mapping, overlay and inspection | gui_forms_tests `tests/viewport_fit_tests.cpp` |
 
+Decision 10 was written after the rest (coordinator, relaying the owner's
+"all of VA"): `ScaledPanel` and `ScaledGroupBox` stay an explicit stretch
+and gain `aspect` (`ScaledAspect`: stretch, the default, or uniform, the
+contain computation of the design space aligned by `viewport_fit`'s
+alignment), as property families; the control schema and the C# bindings
+are regenerated on the M4.
+
 Left, with reasons:
-- **Decision 10, `ScaledPanel`'s aspect setting with a uniform mode**: it
-  needs a new enumerated property family (schema enum, bindings, C#
-  hooks), whose generators need the M4; not written in this change.
 - **TC's bound on the floor**: decision 5 bounds the floor below by TC's
   minimum target, which TC has not published as a quantity; the floor is
   the presentation setting alone until it does.
