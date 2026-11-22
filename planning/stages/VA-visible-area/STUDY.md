@@ -2,9 +2,10 @@
 
 Written by the VA/IC study worker, 2026-11-22, from the brief beside it
 (`README.md`) and a reading of GUI.Forms at `main` c7c9f4f0c (the cp35
-merge). Code-free: nothing in GUI.Forms was changed. Status: decided 2026-11-22 (section 13): the owner
-accepted every recommendation except question 4, where Windows Forms
-panels contain by default.
+merge). Status: decided 2026-11-22 (section 13): the owner accepted every
+recommendation except question 4, where Windows Forms panels contain by
+default. Built in one stage, not phases (decision 12): section 12 lists
+what was written and what is left.
 
 ## 1. The problem
 
@@ -56,7 +57,8 @@ Stated as one invariant (section 4 refines it):
   forwarded by the host and its semantics published as virtual nodes
   (`sub_surface_host.hpp`, sections 4 and 5 of its design note).
 - Consequence: **a contain at a sub-surface root costs almost nothing new**
-  (corrected 2026-11-22, decision 11: not at a top-level window's root). Give the
+  (decision 11: not at a top-level window's root, whose contain is the
+  in-tree frame's outermost owner, the window's root frame). Give the
   root `logical_size = content design size` and
   `scale = device_scale × s`; it records crisply at the smaller scale (text
   shaped and hinted at the real pixel size, not a shrunk bitmap), and input
@@ -136,7 +138,9 @@ not the guarantee.
   bindings through the schema.
 - Neither `MetricsSnapshot` nor the layout diagnostics reach the C ABI
   today. Overflow reports therefore need new, appended entries, and so do
-  safe insets. All of this must land before the 1.0 ABI freeze.
+  safe insets, appended as C ABI 1.7 (`GF_ABI_MINOR` 7). There is no ABI
+  freeze before 1.0 (owner, 2026-11-22), so these entries may still change
+  until then.
 
 ## 4. The invariant, precisely
 
@@ -245,7 +249,7 @@ in-tree case is tractable at all.
 | CSS panels (`FlexPanel`, `GridPanel`, `BlockPanel`) | reflow, then `scroll` |
 | Windows Forms panels (absolute, Dock and Anchor) | `scroll` when `auto_scroll` is on; otherwise **`contain`** (owner, question 4: a deliberate difference from Windows Forms, which clips) |
 | Strips, ribbon, navigation | their own overflow answers (3.4), reported through the same record |
-| Top-level window root | reflow, then `scroll` (question 7) |
+| Top-level window root | its own kind's answer: a root `Panel` contains (decision 4), so the owner's game case is answered by the window's root frame; a scrolling root scrolls |
 | Overlays and menus | `scroll` within the work area |
 
 `PictureBoxSizeMode::zoom` becomes the same `contain` computation, not a
@@ -353,14 +357,46 @@ record kind go into the schema and the member manifest.
 
 The names are proposals (question 9).
 
-## 12. Phases
+## 12. What was built (one stage, decision 12)
 
-| Phase | Content | Lands |
-|---|---|---|
-| VA1 | the API and ABI of section 11; detection and records (diagnostic 203, counters, unanswered = 0 check) for every owner; `clip` and `scroll` reported; contain and cover at **sub-surface roots** through the root scale (`SubSurfaceHost` with a design size); a top-level window's root detected and recorded unanswered; window size clamp | before the ABI freeze |
-| VA2 | the in-tree scale frame: hit testing, cover, replay, damage, semantics, captures, IME, anchors; re-record at the effective scale; contain on any control, a top-level window's root control included (decision 11) | before 1.0 |
-| VA3 | defaults per kind (section 8); `PictureBox` zoom and the canvases onto the shared computation; safe insets on the hosts that have them; the web host's visual viewport | before 1.0 |
-| VA4 | diagnostic overlay colours; MCP layout reasons; gate: the owner's game case reproduced (a too-tall root in a too-small browser canvas) failing before and passing after, plus nested-contain, floor and input-mapping tests in gui_forms_tests | gate |
+The owner's direction of 2026-11-22: "VA can be done. all of it. at once.
+why four stages?" and "theres no such thing as a freeze until gui.forms hits
+1.0." The phase split this section held (VA1 to VA4) is gone; the whole
+stage was written on gui_forms `claude/va1` and gui_forms_tests
+`claude/va1` (code only, unbuilt; the heads are in the queue entry
+`gui_forms__va1.md`).
+
+| Part | Where |
+|---|---|
+| API and C ABI 1.7 (section 11): `ViewportFit`, `OverflowRecord`, `SafeInsets`, the windows and controls slots, `GF_HOST_CAPABILITY_SAFE_INSETS` | `layout/viewport_fit/`, `gf_abi.h`, `abi_viewport.cpp` |
+| Detection and records for every owner, diagnostic 203, the counters | `window/viewport/window_viewport.cpp` |
+| The in-tree scale frame: `ScaleFrame` (uniform scale and translation), `Control::window_frame` and `content_frame`, `Window::root_frame`; the walks (hit testing, paint cover, replay through `Painter::begin_transform`, damage, child viewports) carry a frame instead of a point | `types/scale_frame/`, `window.cpp` |
+| Contain and cover on any control, the root included: the frame is set by the viewport check after layout, which never reads it, so the check is stable; a changed frame damages and settles paint, hit testing and semantics on the subtree, and lists the framed owners below for the same check (their floors depend on the scale above) | `window_viewport.cpp` |
+| Re-record at the effective scale: a chunk is recorded at the window's scale times the frame's and recorded again when that changes (`recorded_frame_scale_`) | `paint_recursive` |
+| Design sizes laid out: an owner that contains its design arranges its children in the design rectangle (`content_layout_rectangle`), the root at its design size (`root_layout_rectangle`) | `control.cpp`, `window_lifecycle.cpp` |
+| Input and anchors: the pointer's location, relative-pointer samples, the caret, semantic bounds (`SemanticNode::effective_scale`), tooltips and popup anchors map through the frame; every control site that added local lengths to `absolute_bounds()` now maps through `window_frame()` (about 150 sites); scroll copies are refused under a scale | `control.cpp`, `control_input_access.hpp`, `src/controls/` |
+| The floor (decision 5): `PresentationSettings::minimum_content_scale` (0.5) bounds contains of controls; media (`shows_media_content`) only by its fit's minimum; bounds are on the effective scale (`fit_within_outer_scale`) | `presentation_types.hpp`, `window_viewport.cpp` |
+| Defaults per kind (section 8): a plain control clips, recorded; Windows Forms panels contain; media contains with no floor; CSS panels scroll (`panel_viewport_fit`, `media_viewport_fit`, `reflowing_viewport_fit`) | constructors |
+| `PictureBox` zoom, `RasterCanvas::view_whole_bitmap` and `scene_framed` (NodeCanvas) on `place_viewport_content` | controls, `scene_view.cpp` |
+| Safe insets from hosts: `HostSafeInsetsEvent` and `HostCapability::safe_insets` (host protocol 16); macOS full screen (`NSScreen.safeAreaInsets`); the window manager passes the surface's insets to each window's client area; the web host reports the canvas outside the visual viewport | `host_types.hpp`, `macos_view.mm`, `surface_manager.cpp`, `web_host.js` |
+| Diagnostic overlay: unanswered owners red, clipped amber, an overflow line on the card; layout reasons in the visual inspection snapshot (`"viewport"`), which MCP's `inspect` reads | `invalidation_overlay`, `visual_inspection` |
+| Gate tests: the game case (a root taller than its window, then a canvas the browser hides partly, through a host event), design layout, nested contains and the floor, input, caret, semantics and replay mapping, overlay and inspection | gui_forms_tests `tests/viewport_fit_tests.cpp` |
+
+Left, with reasons:
+- **Decision 10, `ScaledPanel`'s aspect setting with a uniform mode**: it
+  needs a new enumerated property family (schema enum, bindings, C#
+  hooks), whose generators need the M4; not written in this change.
+- **TC's bound on the floor**: decision 5 bounds the floor below by TC's
+  minimum target, which TC has not published as a quantity; the floor is
+  the presentation setting alone until it does.
+- A `SubSurfaceHost` inside a contained subtree is configured at its own
+  placement scale and drawn through the outer frame (resampled, not
+  re-rendered at the effective scale); drag clients that move controls by
+  window deltas inside a contained subtree move them by window units.
+- "Failing before" for the game case: the test's assertions fail on the
+  VA1 head f0404787c (the overflow was unanswered there and the root's
+  bottom lay outside the window); the integrator can show it by running
+  the new test against that head.
 
 ## 13. Decisions (owner, 2026-11-22)
 
@@ -369,8 +405,8 @@ The owner answered: "contain by default on 4. otherwise accepted."
 1. **Both as one model**: layout propagates the bound and records overflow;
    each viewport owner's policy (scroll, contain, cover, clip) answers what
    reflow cannot fit.
-2. **Contain on any control**, phased: roots first (VA1), the in-tree scale
-   frame second (VA2), both before 1.0.
+2. **Contain on any control**: roots and the in-tree scale frame, written
+   together (decision 12).
 3. **The viewport excludes the window band and host-reported safe insets**
    (zero where a host has none).
 4. **Windows Forms panels contain by default** (absolute, Dock and Anchor
@@ -388,14 +424,15 @@ The owner answered: "contain by default on 4. otherwise accepted."
    policy answers inside; a minimum size that cannot fit yields and is
    recorded.
 8. **Diagnostic 203 `content_overflow`, the counters (unanswered included)
-   and the C ABI entries for records and safe insets before the freeze**;
+   and the C ABI entries for records and safe insets** (C ABI 1.7);
    MCP layout reasons later.
 9. **Names as section 11**: `viewport_fit` (`ViewportFit`), `OverflowAnswer`,
    `design_size`, `OverflowRecord`, `OverflowCause`, `SafeInsets`.
 10. **`ScaledPanel` stays as an explicit, recorded stretch** and gains an
     aspect setting with a uniform mode.
-11. **Root contain in VA1 is on sub-surface roots only** (owner, 2026-11-22:
-    "Yes, option a", asked while VA1 was written). The study's claim that a
+11. **Root contain in VA1 was on sub-surface roots only** (owner, 2026-11-22:
+    "Yes, option a", asked while VA1 was written; superseded the same day by
+    decision 12, which ends the deferral). The study's claim that a
     contain at any root costs almost nothing held only for sub-surface
     roots, whose host sets their logical size and scale and copies their
     frames. A top-level window's logical units are the host's, and its
@@ -404,3 +441,9 @@ The owner answered: "contain by default on 4. otherwise accepted."
     scale frame, as any other control; until then its overflow is detected
     and recorded unanswered. VA1: gui_forms claude/va1 f0404787c,
     gui_forms_tests claude/va1 83ce9caf (unbuilt).
+12. **The whole stage at once, no freeze before 1.0** (owner, 2026-11-22:
+    "VA can be done. all of it. at once. why four stages?" and "theres no
+    such thing as a freeze until gui.forms hits 1.0", relayed by the
+    coordinator). The phase split is dropped; a top-level window's root
+    gets contain through the in-tree frame in the same change (the
+    window's root frame). Section 12 lists what was written.
