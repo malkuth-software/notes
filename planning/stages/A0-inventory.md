@@ -13,7 +13,7 @@ today). It is written to stand alone for the GUI.Forms coordinator.
 - **Commit:** GUI.Forms `491156eac71497fab7c0577187034ce010474eba`, the head
   of PR #482 (cp29, cp30 and cp31), 2026-11-13, read through git only
   (`ls-tree`, `cat-file`, `grep`, `show`, `log`) in the integrator's clone
-  `~/Developer/gui_forms_workers/integration/gui_forms`. Nothing was fetched,
+  `~/Developer/gui_forms`. Nothing was fetched,
   checked out or changed there.
 - **Earlier snapshots,** kept for comparison (section 5): `b1313f389`
   (origin/main, cp28, 2026-11-11), 352 commits before the head and its

@@ -256,7 +256,7 @@ modules, the own runtime and the shim.
 
 | Seat | Role | Track (projects) | Stages |
 |---|---|---|---|
-| coordinator | the session in `~/Developer/stxlib_workers` | `desks/stxlib/STATE.md` | all |
+| coordinator | the session in `~/Developer/work/stxlib` | `desks/stxlib/STATE.md` | all |
 | `sb1` | boundary: shadowing, type boundary, platform layer, swap-in | `tracks/stxlib/interfaces.md` | A1, A2 |
 | `sb2` | appliance: loader, kernel, shim, own runtime, supervisor, hardware | `tracks/stxlib/freestanding.md` | C1-C3 |
 | `sb3` | verification and trust chain | `tracks/stxlib/verification.md` | B1, B2, D, T3 |

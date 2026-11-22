@@ -14,7 +14,7 @@ several modules reach one state.
 
 GUI.Forms facts are read at `491156eac71497fab7c0577187034ce010474eba` (the
 head of PR #482: cp29, cp30 and cp31, 2026-11-13), through git only, in
-`~/Developer/gui_forms_workers/integration/gui_forms`. The first draft read
+`~/Developer/gui_forms`. The first draft read
 cp28 (`b1313f389`); what changed is in section 2.1. The commit first named
 for this work, `2fe87fd9b` (2026-10-29), has none of the machinery below and
 is not used.

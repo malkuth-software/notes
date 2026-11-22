@@ -26,7 +26,7 @@ Sources, all read through git without touching a working tree:
 | Repository | Commit | Date | Read from |
 |---|---|---|---|
 | stx_auxlib | `08c8132d41a8b210dd8dfda34b13d8da81b09e79` (main) and `3d9bed2b99db16fc16541a0ee9abf35b2523d5de` (branch `claude/stx-btree-sequence-tree`) | 2026-11-02; 2026-11-13 | the STXlib workspace's read-only reference clone |
-| GUI.Forms | `491156eac71497fab7c0577187034ce010474eba` (PR #482 head: cp29, cp30, cp31) | 2026-11-13 | git objects only, in `~/Developer/gui_forms_workers/integration/gui_forms` |
+| GUI.Forms | `491156eac71497fab7c0577187034ce010474eba` (PR #482 head: cp29, cp30, cp31) | 2026-11-13 | git objects only, in `~/Developer/gui_forms` |
 | GUI.Forms | `b1313f3896f407cba7dd31e867901fc6d9301aa0` (origin/main, cp28), an ancestor of the above | 2026-11-11 | the same |
 | stx | `1f5c6f54ef474c3abfc2db2aa4331aaf1ba807f6` (GUI.Forms' `stx.lock`, unchanged at cp31) | 2026-11-08 | a GUI.Forms worker's clone (`gui_forms_workers/w8/stx`), git objects only |
 
