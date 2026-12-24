@@ -943,9 +943,11 @@ C1 and C5 are answered by STXlib's member-set check (request M1). For each table
 | C4 | children | the same checks, in document order |
 | C5 | table | `missing-key`, for the required keys in bytewise order |
 | C6 | table | `conflicting-keys` |
-| C7 | table, by its kind | `link-without-os`, `header-outside-interface`, `source-in-include` (every kind, 3.6), `bad-epochs-step`, `empty-target` (`mir-program`), `count-limit`; the checks are made in canonical key order: the table's keys in bytewise order, each key's entries in array order |
+| C7 | table, by its kind | `link-without-os`, `header-outside-interface`, `source-in-include` (every kind, 3.6), `bad-epochs-step`, `empty-target` (`mir-program`), `count-limit`, which covers a `mir-program` target's entry total; the classes are tried in the order listed, and within one class the entries are walked in canonical key order (the table's keys in bytewise order, each key's entries in array order), so an entry to which two classes apply is reported under the earlier class: a `.tbd` under `include/` with no `os` is `link-without-os` |
 
-In a dependency entry (3.5), none of `branch`, `tag` and `rev` is C5's `missing-key` naming `branch`, the first of the three, at the entry's `{`; two of them are C6's `conflicting-keys`, reported at the later key.
+In a dependency entry (3.5), none of `branch`, `tag` and `rev` is C5's `missing-key` naming `branch`, the first of the three, at the entry's `{`; two of them are C6's `conflicting-keys`, reported at the later key; with all three written, at the second of the three in document order.
+
+Run names (3.9) are compared in P0, as C3 of the `runs` value after each run's own keys: a repeat is `duplicate-value` at the later run's `name` value, and for two unnamed runs at the later run's `{`. A profile's own `features` are checked in P1: an undeclared name is `unknown-feature`, and a value of the wrong type or one the feature does not declare is `bad-value`, since a profile sets a feature and does not condition on it. A `tree` entry under `include/` in `sources`, `link` or `data` is `source-in-include` as a `path` entry is. Among one step's `inputs`, literal paths, trees and `{ generated, output }` entries are each compared with every earlier one: an exact repeat, two identical `{ generated, output }` entries included, and a tree equal to or nested in another are `duplicate-path`; two that differ only in ASCII case are `path-case-collision`; each is reported at the later, and nothing is compared across steps.
 
 **Where the keys of the rulings of 2026-12-24 fail in P0**, each at the first byte of the offending key, value or entry:
 
@@ -1792,7 +1794,7 @@ There is one corpus, `mir/boot/manifest-conformance/`. It holds:
 - **canonical documents**: valid locks, fragments and distillates, and invalid ones with their `not-canonical` position, covering each step of 2.7, and with their `lock-invalid`, `fragment-invalid` or `distillate-invalid` line for an unknown or missing member or a wrong type;
 - **conversion cases**: a line-syntax manifest and the `mir.toml` section 9 writes from it, of which `converted/core.toml` is the first; 7.1 shows an earlier revision of that case.
 
-It covers every error class, every detection point of 1.5, every row of the order in 3.14 and every step of 2.7.
+It covers every reachable error class (`string-too-long` and, for a manifest, `canonical-too-large` are unreachable under format 1's limits, and a fragment case reaches the second), every detection point of 1.5, every row of the order in 3.14 and every step of 2.7.
 - The one reader must reproduce every case byte for byte: canonical bytes, identity, error line and kind. It does so on every system the builder runs on (Linux, macOS and Windows, x86-64 and AArch64), and the results are compared by bytes.
 - The syntax cases are also STXlib's tests of the surface reader (S1), so a change of STXlib that moved one would fail in STXlib's own tests first.
 - The TOML oracle of 1.6 runs over the valid set on the NUC.
