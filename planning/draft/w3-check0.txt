@@ -1,0 +1,105 @@
+[fixed] briefs/object.md 3.1; briefs/base.md 3.1; MIR.md 4.4 item 6: W7: object.md split the target into two slots ('target architecture, target system'), named 'the sanitizer sets' as a slot of its own, and left out branch protection, Control Flow Guard, the cross-unit permission and the localizable and cast slots. base.md called the cross-unit permission by a name of its own and left out the localizable and cast slots (W75). The plan listed the old slots. || NEEDS: 
+
+[fixed] briefs/core.md 4.3 and 4.5; abi.md 4; parse.md 2.4; sema.md 2.2; forensics.md 1 and 2.1; front.md 2.3: Wrong section references: 'briefs/driver.md, 2.5' points at `render`, but registration is 2.6 (and mir_main is 2.8). front.md cited 'driver.md section 5, item 12', which no longer exists; the substitution of spellings is driver.md 2.5. || NEEDS: 
+
+[fixed] briefs/front.md 2.3 and 2.5: 2.5 left the Base-only module that W74 requires unnamed, although front-2.md and driver.md call it `kinds`. 2.3 cited W16 for the `costly` mark, which is W81. || NEEDS: 
+
+[fixed] briefs/priroda.md 6: The owner's question was not tagged with its ruling number, W53. || NEEDS: 
+
+[fixed] briefs/sema.md 2.2 (register_sema): Sema put its catalogue arrays straight into Front's Policy catalogue builder, while Core 4.3 (M2) says every program fills MIR.Core's finding-catalogue table, which Driver then passes to Policy. || NEEDS: 
+
+[fixed] MIR.md 4.6 Object `target`: Still held 'the numbers Priroda prices with' (W43 takes them out of `target`) and did not hold the scalar memory representation (W24) or the runtime-entry table (W25). || NEEDS: 
+
+[fixed] MIR.md 4.17 IR `form`: Said vector memory layout is answered by MIR.Abi; W24 and M5 move the memory representation of every type to MIR.Object `target`. || NEEDS: 
+
+[fixed] MIR.md 4.20 Mach `mach`: Said Mach carries 'the target numbers ... for Priroda'; W43 and mach.md say Mach stores no copy of them and offers accessors only. || NEEDS: 
+
+[fixed] MIR.md 4.21 Priroda: The judge ran 'on every OS' (W54: on Windows, bytes and static counts only). The done-when judged 'the twelve files' (W58: MIR built by MIR against seed-built MIR on a fixed corpus; MIR is not widened to compile LLVM). || NEEDS: 
+
+[fixed] MIR.md 4.16 Template `pattern`: Described `pattern` as checked dependent definitions. Under W39, Sema and Express elaborate the patterns, and Template's `pattern` is the record of obligations and their discharge. || NEEDS: 
+
+[fixed] MIR.md 4.4 item 11; 4.3 `process`: Said every equal question in flight is joined (W11 exempts evaluations that carry a context), and `process` lacked W91's deadline and the outcome `deadline_reached`. || NEEDS: 
+
+[fixed] MIR.md 4.9 and 4.24: 4.9 lacked the `kinds` module (W74). 4.24 still listed 'the preprocessed unit' as a pipeline question of Driver's, against T4 and W73, and did not show W74's split of the assembled-file and linked-image kinds. || NEEDS: 
+
+[fixed] MIR.md 4.26 capability table: C7 was given to Abi; under W29 MIR.Facts owns C7's join and Abi answers the layout questions it asks. || NEEDS: 
+
+[fixed] MIR.md section 4 table: There was no row 0, although every brief cites 'STXlib, row 0 of the plan's table' (FOUNDATION ruling 29). Row 1 still listed Core's withdrawn holdings (memory, containers, the OS boundary, threads). The editor had left both because the task limited table changes to T1 to T7. || NEEDS: I added row 0 without the repository URL, because no document I read gives it; boot.md gives only the branch, `mir/requests` today. The URL needs to come from the Coordinator or from MIR.Boot.
+
+[OPEN] briefs/driver.md 2.1, 2.4, 2.9; briefs/insn.md; briefs/link.md 3.1 and 3.8: T4 says Driver gains no parent but Boot's `manifest`, and that assembly and linking are questions of their owners. W74 says each owner publishes its questions in a Base-only module. But Driver's `command_core` and `assemble_link` include MIR.Link `words` and `entry`, MIR.Insn `asm` and MIR.Object `model` and its writers, following M9. Insn (row 7) and Link (row 8) do not inherit MIR.Base, so they cannot publish or register a question. || NEEDS: Choose (a) or (b). (a) Amend T4 so that `command_core` may include Link `words`, and `assemble_link` may include Link `words` and `entry`, Insn `asm`, and Object `model` and its writers. (b) Admit programs 3 and 4 to one module each of rows 7 and 8, as T2 does for IR's `ask`, so that assembly and linking become questions their owners register. Then fix: the kind numbers, subjects and projections (for linking: image, link map, import library); whether `register_insn` and `register_link` take Base's kind registry; and whether the image producer is Link's or stays `driver.image`. For assembler-with-cpp, also choose how the preprocessed text reaches Insn: the subject carries the `front.unit` identity with Driver supplying the text, or Insn asks Front's kind.
+
+[OPEN] briefs/driver.md 2.2 (`compute_policy_slot`): `diagnostic.computed` (W81) needs each costly group's effective severity, which depends on group nesting and the `-Wall` expansion held by Front's `Policy`. Under T4, Driver may not include Front's `diagnostic`. The brief holds `compute_policy_slot` back until this is named. || NEEDS: Choose one: (a) a Front question in `kinds.hpp` whose subject is the policy words and whose answer is the costly groups not ignored; (b) Front `diagnostic` made a parent of `command`, which amends T4; (c) `register_front` places a policy-evaluation record of function pointers in a Core-level registry that `command` calls.
+
+[OPEN] briefs/driver.md 2.5; front-2.md 2.4 (`front.findings_rendered`): T4 and W73: findings that belong to no unit have no question to render them. These are Driver's command-line findings, the findings of `driver.assembled` in the plain `assembler` profile, and the undefined references of `driver.image`. || NEEDS: Choose one: (a) `front.findings_rendered` admits a subject without unit facts, holding only diagnostics-object identities; (b) a separate Front question in `kinds.hpp` for findings without a unit; (c) Driver renders its own catalogue's texts through Core `finding`'s template evaluation.
+
+[OPEN] briefs/driver.md 1 (kind 193) and 2.1; front-2.md 2.4 (`encode_unit_facts`): The unit facts get two identity kinds. Driver assigns them its own kind 193; front-2 forms their identity under Front's preprocessor-facts kind, since W74 makes the subject encoder Front's. || NEEDS: Rule which identity kind names the unit facts. If it is Front's, drop 193 from driver.md's list of kinds. Driver also needs to agree the subjects front-2 gives `front.preprocessed` and `front.findings_rendered`.
+
+[OPEN] briefs/core.md 4.3 (`FindingArgument`); front.md 2.3 (argument kinds and printer table): Ruling 13 fixes only a kind, a length and a payload. Core defines four kinds (text, integer, name, and a stable form the issuing program prints). Front says argument kinds are 16-bit numbers in ranges allotted to each program in Core's table, indexing Front's printer table. || NEEDS: Choose per-program argument-kind ranges and their width, or Core's single program-defined kind with printing keyed by the finding's program.
+
+[OPEN] briefs/core.md 6 (order of work): FOUNDATION ruling 11 orders the requests R2 to R19, and ruling 37 puts R21 to R25 after R18. No ruling places R20, and 6 leaves it out. || NEEDS: Rule where R20 goes in the order, for example after R18 and before R21.
+
+[OPEN] briefs/core.md 4.5 (`ToolEntry`): W72: the entry's parameters and result are not given; 4.5 states only the name, the context pointer and a function pointer. || NEEDS: Fix what the entry takes (the argument views or ProcessArguments, output sinks, Registries) and what it returns (an exit status or an OperationResult).
+
+[OPEN] briefs/core.md 3.0 and 3.20 (R24): R24 names POSIX permission bits and the process's file-creation mask, which Windows does not have, while 3.0 requires the same mechanism on all three systems. || NEEDS: Rule what R24 does on Windows: the bits ignored and the mask read as 0, or `unsupported`.
+
+[OPEN] briefs/core.md 4.3; core.md 4.2 (macro_body variant): Several interfaces between programs are described but not named: the record for a program's generated catalogue arrays, the finding-catalogue table, the tool-name table, the catalogue generator tool, and the enumerator of W8's second `macro_body` variant. || NEEDS: Coordinator names them, or confirms that MIR.Core's integrator names them and tells the integrators affected.
+
+[OPEN] briefs/boot.md 3.5; forensics.md 2.1; cache.md 1: W92 stores oracle answers under 'STXlib's own compression'. The study puts the only DEFLATE (stx_zlib) in stx, not in STXlib, and STXlib has no public codec. || NEEDS: Choose (i) stx_zlib from stx joins what the corpus tools stand on, a dependency outside row 0; or (ii) a numbered request that STXlib publish a bounded DEFLATE.
+
+[OPEN] briefs/boot.md 3.4.3 (epochs); base.md 4.1: T1 admits ids.hpp to every module without its being a parent. Epochs cover only sources, headers, generator inputs and parents, so a change to ids.hpp moves the epoch of no module outside MIR.Object, even though object keys already hash it. || NEEDS: Rule whether ids.hpp's bytes enter the epoch of every module, of every module that includes it, or of MIR.Object's alone.
+
+[OPEN] briefs/base.md 4.1 (epoch); MANIFEST.md model epoch: FOUNDATION ruling 33 says an epoch 'records STXlib's revision as it records a parent's commit'. It is unsettled whether the revision enters the epoch identity, which moves every epoch on any STXlib change, or is only recorded beside it, which matches ruling 16 ('never STXlib as a whole'). || NEEDS: Coordinator's ruling.
+
+[OPEN] briefs/base.md 4.2 (`path_of`); cache.md 2.3: W3 is written as `path_of(question, trace identity)`, with a reference step naming the callee's trace identity. Neither ruling decides whether a reference instead names (callee question, answer) and re-evaluates the callee in the translated context. || NEEDS: Confirm the keyed form, which both briefs now use, or choose the other, before Base's FORMAT.md freezes.
+
+[OPEN] briefs/cache.md 2.4; base.md 4.1: W72 puts profile masks for all five profiles in Base's registration, bits 3 (reuse) and 4 (rebuild) included. Cache's `distill` still says reuse and rebuild include and descend from every kind, ignoring those bits, and a kind with zero masks would then be in a reuse distillate. || NEEDS: Choose: either reuse and rebuild ignore the masks (strike bits 3 and 4 from base.md), or they follow bits 3 and 4 as run, consume and test do.
+
+[OPEN] briefs/front-2.md, sema.md, mach.md, emit.md, priroda.md (kind registrations): W72 requires a distill class and masks for every kind. No ruling or brief gives the values for Front's, Sema's, Mach's, Emit's or Priroda's kinds. Abi and Driver leave them to ABI.md and DRIVER.md, and Base's default is class project with both masks zero. || NEEDS: Values per kind, from the Coordinator or MIR.Cache's integrator, or a confirmation that Base's default stands.
+
+[OPEN] briefs/object.md 3.1 (ids.hpp feature-slot enumeration): W7 gives no type name or width for the feature-slot enumeration. || NEEDS: Choose the type name and u8 or u16, agreed with Base and Driver. driver.md also gives no slot for `-mgeneral-regs-only` (front-2.md's table says 'per-source target features'), and Base, Driver and Object need the exact enumerator spellings.
+
+[OPEN] briefs/object.md 3.2 (section-content fills): W43 says 'ordered views and fills' without defining a fill; the brief writes it as a length and one repeated byte. || NEEDS: Confirm one repeated byte, or rule that a fill is a repeated byte pattern.
+
+[OPEN] briefs/object.md 3.3; abi.md 3.6; emit.md 3.5: W30: after M3, type descriptions come from MIR.Lower's back-end question. No ruling says which program encodes .debug_info and .debug_abbrev; plan 4.6 lists the 'type sections' under Object `unwind`. || NEEDS: Rule that Object `unwind` encodes the DWARF type sections from Lower's answer, or name another encoder.
+
+[OPEN] briefs/front.md 2.2; front-2.md 2.4 (`front.line_table`); emit.md 3.5: W63: both briefs give the subject as (unit-facts identity, source content identity), but neither `emit.function`'s nor `emit.object`'s subject carries the unit-facts identity. || NEEDS: Choose: (a) Lower's unit row carries the unit-facts identity and `emit.object` resolves line rows per unit; or (b) `emit.function`'s subject gains it, so that a body shared across units is emitted once per unit. Also confirm that IR origins are enough to name the file instance.
+
+[OPEN] briefs/emit.md 1 (manifest `uses`: `front.kinds`); forensics.md 2.1 (non-parents' Base-only headers): W63 and W84 have Emit and Forensics include the Base-only headers of programs that are not their parents. T1 admits only ids.hpp that way, and MANIFEST's `uses` admits only modules of listed parents. || NEEDS: Rule that `uses` admits a non-parent's Base-only kinds module, or admit these headers in the program table as T1 admits ids.hpp.
+
+[OPEN] briefs/front.md 2.1; front-2.md 2.2 (profile table); parse.md 2.1 (C profile gnu17): W80 refuses only explicit `-std=` words other than c11 and c++20. It is undecided whether a C unit given no `-std=` (STXlib's C files, default gnu17) is admitted, and under which lexical and parse profile. || NEEDS: Rule whether a C unit without `-std=` is admitted, and if so the dialect-slot value and profile record.
+
+[OPEN] briefs/front-2.md 2.2 (`__OPTIMIZE__`); driver.md 2.1 (tier slot, W79): Driver records the tier produced in the slot, which W79 implies, so under -O2 before Opt registers tiers `__OPTIMIZE__` disappears and the stream diverges from the seed's. || NEEDS: Rule whether the slot records the -O level asked (keeping the seed's predefines) or the tier produced.
+
+[OPEN] briefs/front-2.md 3 (done-when): W10 brings in only the Windows targets. Whether the macOS targets (x86_64- and arm64-apple-macos14.0) enter the second part's done-when is unruled, while plan 4.9 says every census configuration. || NEEDS: Rule whether macOS enters now, and on which host and oracle.
+
+[OPEN] briefs/front-2.md 2.2 (Windows fallback): Under W10's fallback (a), predefine differences are divergence rows, but any other difference the Windows study states (search list, preprocessing behaviour) has no mechanism. || NEEDS: Design from the Coordinator, if the fallback triples are used.
+
+[OPEN] briefs/tree.md 2.1; parse.md 2.2; sema.md 3.4: Parse's `DeferredSlotKind` includes lambda bodies in default template arguments and late-parsed attribute arguments (W14, T7). Tree says its slot kinds are Parse's, but its list of deferred chunks does not include them. || NEEDS: Rule whether late-parsed attribute arguments and lambda bodies in default template arguments become Tree deferred chunks, or are parsed in place within the class chunk.
+
+[OPEN] briefs/parse.md 2.2; tree.md 2.1 (DeferredSlotKind's home): The one shared enumeration has no single home: Tree (row 10) cannot include Parse (row 11). || NEEDS: Choose: Tree's table or its generated header (Parse includes it through its Tree parent), or ids.hpp under T1, or transcribed into both.
+
+[OPEN] briefs/parse.md 2.4; sema.md 3.3; tree.md 2.1 (W35): Which initializers are deferred (not potentially-constant, no placeholder) needs semantics that Parse does not have; the brief does not say how Parse learns which initializer to defer. || NEEDS: Choose: (a) ParseActions, or `declared` for `declarator`, tells Parse whether to defer; or (b) Parse defers every namespace-scope initializer and Sema parses the constant or placeholder ones at once inside the chunk.
+
+[OPEN] briefs/tree.md 2.6 (local context as `void const*`); sema.md 3.1: W34 only admits never-memoized entries that take the local context. tree.md chose to carry Sema's record as an untyped pointer, converted back through casts.hpp; sema.md is consistent with that, but no ruling made the choice. || NEEDS: Confirm the untyped pointer, or declare the record type in a Base-free header of Tree's `ask`.
+
+[OPEN] briefs/tree.md (W84; builtin.table; register_tree); forensics.md 2.1 (R3): No brief owns or registers the ast-json normal-form question of a unit (Tree's `print`, or Sema's `sema.unit`); Forensics refers only to 'the owner of the tree's normal form'. builtin.table's format is unstated under M1: it mixes transcribed columns with written ones. Nothing rules what `register_tree` registers. || NEEDS: Rule the owner, kind and subject of the tree normal-form question; the format of builtin.table (JSON transcription, or the TOML subset); and Tree's registration.
+
+[OPEN] briefs/link.md 3.1 (`Location` in LinkObserverOps and LinkWord); driver.md 2.9: `Location` is defined in MIR.Front's `kinds`, which is not a parent of Link. The brief withholds `words` from coders until the defining header is named. || NEEDS: Name where the record (root name plus root-relative Path) is defined: MIR.Core, a dependency-free header of Object like ids.hpp, or a Link-owned record that Driver converts to.
+
+[OPEN] briefs/link.md 3.4 (W60): W60 gives Link the job and a declared, hashed profile, but not the profile's record format, the option word that names it, or the ordering objective. || NEEDS: Fix the profile format, the option word in each flavour, and the ordering formulation (for example, clustering by call-weighted edges).
+
+[OPEN] briefs/mach.md 3 (instance-method flag): W42: Object's ClassSequence needs an instance-method flag, but the form's signature does not carry one. || NEEDS: Either the form signature gains the flag (an IR change), or Mach derives it from where the result-pointer-marked parameter sits.
+
+[OPEN] briefs/mach.md 1 and 3; emit.md 3.3 (W45): W45 has STXlib supply the AArch64 outline helpers on Mach-O and COFF, but this request is not numbered among R21 to R25 and has no place in the order of work. || NEEDS: A request number and its place after R18.
+
+[OPEN] briefs/priroda.md 3.6 (scheduled measurements); boot.md 3.1 (jobs.toml): Priroda runs its live judge and price microbenchmarks as scheduled yard jobs with commands from `mir-priroda`. W6 and jobs.toml allow only `port` and `forensics` as command suppliers. || NEEDS: Rule whether Priroda may own a jobs.toml row, or whether its measurements are run by the integrator through `slot --measure` rather than as scheduled jobs.
+
+[OPEN] briefs/priroda.md 3.2 (W56), 3.6 (W52), 2.2 (W59 with W53), 1 (W57): W56 after M1: the cross-unit question has no subject or kind, and the price of a cycle is not given. W52: Priroda makes judge verdicts reports and never answers, although W52 speaks of the judges themselves reaching others as answers. W59 'read and write prices' was written as retirement r and wait w. Until the owner answers W53, nothing says what price.table's lesser-end columns hold. W57: unclear whether the gate holds per function or over the corpus. || NEEDS: Coordinator's choices on: the cross-unit subject, kind and cycle price; whether measured verdicts get a registered kind flagged nondeterministic; whether W59 means r and w or load and store classes; the interim lesser-end values; and the granularity of the gate.
+
+[OPEN] briefs/forensics.md 2.1 and 2.3 (W85); 2.1 (W6): W85 bars forensic variants from the persistent store, but Mach's, Priroda's, Emit's and Driver's persistent answers over withheld bodies and reduction candidates have no stated way to stay out. Forensics' jobs.toml row has no `calendar` and no rule for deriving `--commit` and `--parent`. || NEEDS: Choose session rows for those questions, a child process on in-memory storage (MIR_STORE=memory), or judging B(n) by interpretation only. Fix the calendar, and whether c/p are the head of ~/mir/main and its first parent or every unreported commit since the last run.
+
+[OPEN] briefs/abi.md 2.2 (local labels W1 to W11): Abi numbers its Windows requirements W1 to W11, the same labels as the Coordinator's rulings, and object.md and sema.md cite them by those labels ('abi.md 2.2, W5 and W7 to W11'). Ruling and requirement are easy to mistake for each other. || NEEDS: Nit: rename Abi's local labels (for example A1 to A11) and update the references in object.md and sema.md.
+
+[OPEN] MIR.md sections 2 (question 3), 3 (rules 1 and 9), 4.1 to 4.3, 4.6 (`fixups`), 4.17 (`interpret` bound to Core's OS entry points): Text written before the new foundation remains. It is superseded by FOUNDATION.md, as the plan's banner says, but no wave-3 ruling touches it. || NEEDS: A later plan revision; not a wave-3 matter.
+
+[OPEN] briefs/emit.md (editor's process note): An editor ran one read-only `git show`, against this machine's no-git rule; nothing was changed. || NEEDS: Nothing in the documents; recorded for the Coordinator.
