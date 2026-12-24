@@ -193,6 +193,8 @@ The bounds of the first table are the surface reader's limits (section 10.2), gi
 
 The record holds no file name and no keypath, because an `ErrorRecord` holds no pointer into other storage; MIR's finding record carries them, and renders the line above. A failure that belongs to no input is not a class of this specification. MIR makes its record itself, with the operation above: `out_of_memory` for an allocation refused (STXlib's `out_of_memory`, or an index's `refused` insertion), and `internal_failure` for a defect (STXlib's `internal`, `misuse`, `block_too_small` or `invalid_limits`, which fixed limits and STXlib-sized blocks rule out). `json_failure_record` is not used for these, because it gives `invalid_argument` for every error that is not a limit or `out_of_memory`. No document is given, and the manifest has no meaning until it is read again.
 
+**Order at one detection point.** Where several classes are detected at one byte, the grammar's class is reported first, then `duplicate-table`, then `count-limit` (the member count, then the element count, then the value count), then `depth-limit`. A header's checks all run at its closing bracket, in that order, and are reported at its first `[`. The table that `[[k]]` opens is a container at depth 3 (the root table 1, the array 2). A member a header defines is positioned at the key of its first header. A bare word that is not exactly `true` or `false`, such as `truex`, is `expected-value` at its first byte.
+
 **One error.** The reader reports exactly one error: the first one detected. Detection follows this order, and every error has a fixed detection point (the table below). The error is therefore a property of this specification, not of the code that implements it, and the conformance corpus (section 10.4) fixes it.
 
 1. **Whole file, before any line is read:**
@@ -211,8 +213,8 @@ The record holds no file name and no keypath, because an `ErrorRecord` holds no 
 | `line-too-long` | a line's 4,097th byte | that byte | that byte |
 | `bad-utf8` | an ill-formed sequence | its first byte | same |
 | `bad-byte` | a forbidden control byte, a lone CR, or a tab inside a string | that byte | same |
-| `missing-format` | the first unit that is not blank or a comment is not a key/value with key `format`, or the file has no such unit | the first byte of that unit, or end of file | same |
-| `bad-format` | the `format` value does not match `integer` | the value's first byte | same |
+| `missing-format` | the first unit that is not blank or a comment is another key, a header or a quoted key, or the file has no such unit. A first unit `format.x` is `dotted-key`, since its key is `format` | the first non-whitespace byte of that unit, or end of file | same |
+| `bad-format` | the `format` value does not match `integer`, or the line ends with no value | the value's first byte, or the line end | same |
 | `unsupported-format` | the `format` integer is not 1. The reader stops and examines no later byte, because a later format may use a later grammar | the end of the integer | the integer's first byte |
 | `root-key` | a key/value pair after the format line and before the first header | the key's first byte | same |
 | `expected-key` | where a key, header, comment or line end is expected, a byte that starts none of them | that byte | same |
@@ -220,6 +222,7 @@ The record holds no file name and no keypath, because an `ErrorRecord` holds no 
 | `bad-key` | a key reaching its 65th byte | that byte | same |
 | `dotted-key` | a key followed (after whitespace) by `.` | the `.` | same |
 | `dotted-header` | a header key followed by `.` | the `.` | same |
+| `expected-bracket` | after a header key (and whitespace), a byte or line end that is not the header's closing `]` or `]]` and not `.`: `[k x]`, `[k` at a line end, `[[k] ]` | that byte, or the line end | same |
 | `expected-equals` | after a key and whitespace, a byte other than `=` | that byte | same |
 | `duplicate-key` | a key already present in its table or inline table | the `=` after the key | the key's first byte |
 | `duplicate-table` | `[k]` with `k` already defined; `[[k]]` with `k` defined by `[k]` | the closing `]` or `]]` | the first `[` |
@@ -227,7 +230,7 @@ The record holds no file name and no keypath, because an `ErrorRecord` holds no 
 | `unsupported-string` | a value starting with `'` or `"""` | its first byte | same |
 | `bad-escape` | `\` followed by anything but `"` or `\` | the `\` | same |
 | `unterminated-string` | a line end or end of file inside a string | the terminator or end of file | same |
-| `string-too-long` | the 4,097th content byte of a string | that byte | same |
+| `string-too-long` | the 4,097th content byte of a string. Unreachable under format 1's limits, since a string lies on one line and `line-too-long` is found first; it stays a class because the reader's limits are its caller's, and the corpus holds no manifest case for it | that byte | same |
 | `bad-number` | a value starting with a digit, `+` or `-` whose longest run of `[0-9A-Za-z_.:+-]` is not `integer` or is out of range (sign, `_`, leading zero, float, hex, date) | the end of the run | the run's first byte |
 | `nested-array` | `[` where an array element is expected | that `[` | same |
 | `expected-separator` | after an array element, neither `,` nor `]`; after an inline-table pair, neither `,` nor `}` | that byte | same |
@@ -1725,6 +1728,7 @@ The errors, and the class of this specification each one is:
 | `invalid_version` | `bad-format` |
 | `unsupported_version` | `unsupported-format` |
 | `root_key` | `root-key` |
+| `expected_bracket` | `expected-bracket` |
 | `expected_key` | `expected-key` |
 | `quoted_key` | `quoted-key` |
 | `key_too_long` | `bad-key` |
