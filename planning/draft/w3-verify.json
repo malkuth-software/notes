@@ -1,0 +1,347 @@
+{
+ "summary": "I checked all twenty briefs and MIR.md against the second set of rulings and the 30 cures in w3-check1.txt. Almost all of it is written in: Location in Core (X1), general_registers_only (X2), sema.ast_normal_form and the flat dump (X3), front.policy_groups and front.findings_rendered_free (X5), the unit-facts kind with 193 withdrawn (X6), and the X7 to X28 rulings. On T8 and T9, the ask modules of Insn and Link, the retired Driver kinds and the kinds modules are in. The 30 cures are all applied. The forensics output_limit_reached edit the editors said was still open had in fact been made already.\n\nI fixed 14 things that were plainly wrong (listed under fixed); one is a new rule I added to base.md that the Coordinator must confirm (item 3 below). Seven points truly need the Coordinator: the first five are listed in order below; the other two are in for_coordinator, items 6 and 7.\n\n1. **Where the generate step for the per-owner kinds headers sits.** Tree, Abi and Sema put it in the owner's manifest. IR keeps it in its own `ask` and holds the decision, and Mach and Priroda wait on it.\n2. **Whether X5 makes front.preprocessed and the token normal forms session questions.** If they are, insn.assembled becomes a session answer.\n3. **Whether X21 reaches context reads.** If it does, Sema's chunks and Abi's persistent questions are never stored. Base is written on the reading that it does not, plus the new rule.\n4. **Whether the GNU witness survives ruling 35.** boot.md still builds it; the plan's finish line says no second compiler.\n5. **The owner's answers to W4, W53 and W78 are not yet written into the briefs.** driver.md 2.7 now contradicts the W78 answer and MIR.md 4.24.\n\nThe list for integrators has one line per point, with the owning program and who it is agreed with.",
+ "fixed": [
+  "briefs/object.md 3.1, briefs/priroda.md 3.2, MIR.md 4.4 item 6: 'optimization tier' was written as a feature slot, against X14. It is now the optimization slot, recording the level asked. Priroda no longer reads a tier slot; the tier that answers reaches it by Mach's settlement.",
+  "briefs/sema.md 1 and briefs/priroda.md 3.6 (mir-sema, mir-priroda): these tools passed the epochs array to MIR.Driver's `start`, which programs 13 and 21 cannot include. They now pass it to MIR.Base's start-up in the request that opens the store.",
+  "briefs/base.md 4.1: the same rule is stated for every tool between Base and Driver that opens a store (mir-front, mir-sema, mir-abi, mir-priroda). The start-up signature is now told to their integrators as well. MIR.md section 4.4 got the matching sentence (X4).",
+  "briefs/base.md 1: 'ids.hpp is named in no uses list' contradicted the other nineteen briefs. It now says a module that includes ids.hpp names the ids.hpp library in `uses`, and the builder still stages it for every module (T1, T10).",
+  "briefs/base.md 4.2 (X21): added that the answer of a registered session question asked through `ask` (Front's rendering questions among them) is marked. Without this, driver.md's statement that driver.invocation is a session answer had no mechanism behind it. SessionMemo reuse still leaves the asker unmarked.",
+  "briefs/driver.md: the C++ default question (an unruled point that is not one of the owner's three) was item 2 of section 5. It is removed from section 5 and stated in 2.1 as an interim refusal naming W80 until the Coordinator rules. Section 5 now holds only W78.",
+  "briefs/emit.md 2: emit.md made Emit's integrator the one who settles how the answering tier reaches emit.object, while driver.md and mach.md name Mach's integrator. It now matches them: Driver computes the tier, and Mach's integrator settles the route with Emit's, Driver's and Base's.",
+  "briefs/insn.md 2.5 and briefs/link.md 3.0: the kinds modules included STXlib headers directly, against T9. They now include only MIR.Core's headers and ids.hpp, with STXlib's types reached only through Core.",
+  "briefs/insn.md 2.6: front.preprocessed's subject is Front's question, so its formation from the unit facts identity is now Front's integrator's to settle with Insn's, as front-2.md 2.4 already said.",
+  "briefs/core.md 6: 'a request ... that MIR.Mach's integrator numbers' is corrected to W46's wording: the request is numbered when Mach's integrator lists the exact functions."
+ ],
+ "for_integrators": [
+  {
+   "owner": "MIR.Core",
+   "with": "MIR.Front",
+   "point": "Enumerator of the second macro_body variant (W8)."
+  },
+  {
+   "owner": "MIR.Core",
+   "with": "MIR.Front, MIR.Link, MIR.Driver, MIR.Insn",
+   "point": "Location: field order, identity kind of a root's name, and its encoding in a subject (X1)."
+  },
+  {
+   "owner": "MIR.Core",
+   "with": "MIR.Front, MIR.Driver",
+   "point": "Record of a program's generated catalogue arrays, name of the finding-catalogue table, name of the catalogue generator tool."
+  },
+  {
+   "owner": "MIR.Core",
+   "with": "MIR.Driver; told to every program that places a ToolEntry",
+   "point": "ToolEntry's entry parameters and result, and the tool-name table's name and field order (W72)."
+  },
+  {
+   "owner": "MIR.Boot",
+   "with": "MIR.Core",
+   "point": "Row 0's STXlib URL and branch (FOUNDATION rulings 29, 36)."
+  },
+  {
+   "owner": "MIR.Boot",
+   "with": "MIR.Priroda",
+   "point": "The jobs.toml member that marks a measurement row; the counter tool and the form of the counts it writes (X7)."
+  },
+  {
+   "owner": "MIR.Boot",
+   "with": "none",
+   "point": "Path and lock of the pinned tools root and the compressor in it (X10)."
+  },
+  {
+   "owner": "MIR.Boot",
+   "with": "MIR.Driver, MIR.Base",
+   "point": "Field layout of module_closure's result."
+  },
+  {
+   "owner": "MIR.Boot",
+   "with": "MIR.Base, MIR.Driver",
+   "point": "How seedbuild establishes that a module includes ids.hpp; whether the epochs file and the @epochs array list STXlib libraries as entries (X11)."
+  },
+  {
+   "owner": "MIR.Boot",
+   "with": "each requesting program (MIR.Abi, MIR.Sema, MIR.Front, MIR.Forensics)",
+   "point": "Bytes of any oracle normal form a requesting brief leaves unwritten, settled before answers of that kind are produced."
+  },
+  {
+   "owner": "MIR.Order",
+   "with": "MIR.Forensics, MIR.Priroda",
+   "point": "RunEnd's ordinals and width, and the code values naming the two streams (X26)."
+  },
+  {
+   "owner": "MIR.Base",
+   "with": "MIR.Driver; told to MIR.Front, MIR.Sema, MIR.Abi, MIR.Priroda",
+   "point": "Name and signature of the start-up function that takes the epochs array (X4)."
+  },
+  {
+   "owner": "MIR.Base",
+   "with": "MIR.Forensics, MIR.IR",
+   "point": "How an asker states the session mark with an ask, and its carriage in the result (X21)."
+  },
+  {
+   "owner": "MIR.Base",
+   "with": "MIR.Order",
+   "point": "Nesting depth of inline evaluation, fixed from measured stack use and published in evaluate.hpp (X12)."
+  },
+  {
+   "owner": "MIR.Base",
+   "with": "MIR.Object",
+   "point": "Feature registry's slot numbers and types against the ids.hpp slot enumeration."
+  },
+  {
+   "owner": "MIR.Cache",
+   "with": "MIR.Base",
+   "point": "FORMAT.md layouts that embed Base's records; identity kinds 45 to 47."
+  },
+  {
+   "owner": "MIR.Cache",
+   "with": "MIR.Build, MIR.Driver, MIR.Port",
+   "point": "Stack file's roots table and the records of resolve.hpp."
+  },
+  {
+   "owner": "MIR.Cache",
+   "with": "MIR.Driver",
+   "point": "Name and signature of resolve.hpp's binding function and the name of the record it returns."
+  },
+  {
+   "owner": "Each program that registers a kind (MIR.Front, Insn, Link, Abi, Sema, Mach, Priroda, Emit, Driver, Forensics, and the owners of IR and Tree table rows)",
+   "with": "MIR.Cache",
+   "point": "Distill class and the two closure-profile masks of each kind (X24)."
+  },
+  {
+   "owner": "MIR.Object",
+   "with": "MIR.Boot and every program naming it",
+   "point": "Manifest name of the ids.hpp library."
+  },
+  {
+   "owner": "MIR.Object",
+   "with": "MIR.Base, MIR.Driver",
+   "point": "Type name, width (u8 or u16) and enumerator spellings of the feature-slot enumeration in ids.hpp (X2)."
+  },
+  {
+   "owner": "MIR.Object",
+   "with": "MIR.Lower, MIR.Emit",
+   "point": "Names, field order and widths of debug.hpp's type-description record (X20)."
+  },
+  {
+   "owner": "MIR.Insn",
+   "with": "MIR.Driver",
+   "point": "insn.assembled: ordinal, subject field order and encoding, projection layouts, names in kinds.hpp (T8)."
+  },
+  {
+   "owner": "MIR.Insn",
+   "with": "MIR.Base, MIR.Driver",
+   "point": "register_insn's parameter list and result."
+  },
+  {
+   "owner": "MIR.Insn",
+   "with": "MIR.Mach, MIR.Emit, MIR.Link, MIR.Forensics",
+   "point": "Record format, form-identity header, effect tables, operand-modifier table; transcription disagreements with Mach."
+  },
+  {
+   "owner": "MIR.Link",
+   "with": "MIR.Driver",
+   "point": "link.image: ordinal, subject field order and widths, its identity kind, projection decoder names (T8)."
+  },
+  {
+   "owner": "MIR.Link",
+   "with": "MIR.Driver, MIR.Base",
+   "point": "How a path inside a word Driver does not scan (-Wl, -Xlinker) reaches the subject as a location."
+  },
+  {
+   "owner": "MIR.Link",
+   "with": "MIR.Base, MIR.Driver, MIR.Forensics",
+   "point": "register_link's parameters; entry.hpp's signatures; how canonical_link_words receives an answer-identity input."
+  },
+  {
+   "owner": "MIR.Link",
+   "with": "MIR.Priroda",
+   "point": "At the wave that orders by counts: call-count profile format, its option word per flavour, ordering formulation (W60, X23)."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Driver; MIR.Build for projection 3",
+   "point": "UnitFacts encoding and front.unit's projection decoders."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Insn",
+   "point": "How front.preprocessed's subject is formed from the unit facts identity in insn.assembled's subject (T8)."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Driver, MIR.Insn, MIR.Link",
+   "point": "What front.findings_rendered_free's subject carries to spell sources with no unit (X5)."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Emit, MIR.Lower, MIR.IR",
+   "point": "How a stored position or origin selects its file-instance row of front.line_table (X6)."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Forensics",
+   "point": "Subject encodings of front.raw_normal_form and front.pp_normal_form (X27)."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Core, MIR.Driver; told to every program registering a printer",
+   "point": "Signature of the data-argument printer entry, the record that hands a printer on, PrintOptions' field order (X28)."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "every asker of Front's questions",
+   "point": "Kind numbers, subject encodings and projections that front-2.md 2.4 leaves unwritten."
+  },
+  {
+   "owner": "MIR.Front",
+   "with": "MIR.Parse",
+   "point": "PpToken field widths and the library exporting token_kinds.hpp."
+  },
+  {
+   "owner": "MIR.Tree",
+   "with": "MIR.Front (who makes the change)",
+   "point": "Columns and rows the transcription tool's builtin mode does not yet write (X17)."
+  },
+  {
+   "owner": "MIR.Tree",
+   "with": "MIR.Parse",
+   "point": "Path and width of the generated DeferredSlotKind header; libraries exporting Tree's Base-free headers (X16)."
+  },
+  {
+   "owner": "MIR.Tree",
+   "with": "MIR.Parse, MIR.Sema, MIR.Express",
+   "point": "Field order and widths of classify.hpp's records."
+  },
+  {
+   "owner": "MIR.Tree",
+   "with": "MIR.Sema; told to MIR.Express, MIR.Eval, MIR.Template",
+   "point": "Members, signatures and path of the local-context header (X16)."
+  },
+  {
+   "owner": "MIR.Tree",
+   "with": "MIR.Sema, MIR.Express, MIR.Abi, MIR.Eval, MIR.Template",
+   "point": "Form and header path of each owner's kinds generate step, once the Coordinator rules where the step sits (Coordinator item 1)."
+  },
+  {
+   "owner": "MIR.Parse",
+   "with": "MIR.Sema, MIR.Express, MIR.Driver",
+   "point": "Parse's records, ParseActions, register_parse and its entry points."
+  },
+  {
+   "owner": "MIR.Abi",
+   "with": "MIR.Tree, MIR.Sema, MIR.Lower, MIR.Facts, MIR.Forensics",
+   "point": "Ordinals of Abi's questions and byte layouts of every answer, projection and subject."
+  },
+  {
+   "owner": "MIR.Abi",
+   "with": "MIR.Boot, MIR.Forensics",
+   "point": "Record set and bytes of abi.layout_normal_form and abi.name_normal_form; normalization of internal-linkage names (X8)."
+  },
+  {
+   "owner": "MIR.Abi",
+   "with": "MIR.Lower",
+   "point": "Truncated width and digit case of the BLAKE3 anonymous-namespace hash (X8)."
+  },
+  {
+   "owner": "MIR.Abi",
+   "with": "MIR.Sema, MIR.Lower",
+   "point": "Field layout of the thread-local dynamic-initialization row of scheme.toml, and of DataImage."
+  },
+  {
+   "owner": "MIR.Sema",
+   "with": "MIR.Tree, MIR.Boot, MIR.Forensics",
+   "point": "Sema's ask.table rows; sema.ast_normal_form's subject and projections (X3)."
+  },
+  {
+   "owner": "MIR.Sema",
+   "with": "MIR.Express, MIR.Eval, MIR.Template, MIR.Abi, MIR.Lower, MIR.Driver, MIR.Forensics",
+   "point": "SEMA.md answer, projection and subject layouts, UnitFold entry, target-mark and pragma tables."
+  },
+  {
+   "owner": "MIR.Sema",
+   "with": "MIR.Parse",
+   "point": "The ParseActions adapter."
+  },
+  {
+   "owner": "MIR.IR",
+   "with": "each table owner (MIR.Lower, Opt, Mach, Priroda, Emit) and MIR.Boot",
+   "point": "Manifest name and include path of each owner's generated kinds library (T9), after Coordinator item 1."
+  },
+  {
+   "owner": "MIR.IR",
+   "with": "MIR.Lower, MIR.Opt, MIR.Mach, MIR.Priroda, MIR.Emit, MIR.Forensics, MIR.Driver",
+   "point": "Admission of rows to ask.table; IR's own records, form.table fields, graph.hpp, generate.hpp, interpreter external table."
+  },
+  {
+   "owner": "MIR.Opt, MIR.Priroda, MIR.Emit (each its own)",
+   "with": "MIR.IR; readers MIR.Driver, MIR.Facts, MIR.Forensics",
+   "point": "Layouts of the payloads published in FORM.md: Opt's action and refusal records, Priroda's decision record, Emit's per-function record, facts and gate key (W83)."
+  },
+  {
+   "owner": "MIR.Mach",
+   "with": "MIR.IR, MIR.Priroda, MIR.Emit",
+   "point": "mach.selected and mach.unit_calls: names, subject encodings, field orders, projection numbers; MACH.md layouts."
+  },
+  {
+   "owner": "MIR.Mach",
+   "with": "MIR.Emit, MIR.Driver, MIR.Base, MIR.Priroda",
+   "point": "How the answering tier, computed by Driver, reaches emit.object, mach.selected and every question that selects by tier (X14)."
+  },
+  {
+   "owner": "MIR.Priroda",
+   "with": "MIR.IR, MIR.Emit, MIR.Opt, MIR.Forensics, MIR.Facts",
+   "point": "Projection numbers, subject encodings and layouts of priroda.body, priroda.unit and priroda.component."
+  },
+  {
+   "owner": "MIR.Priroda",
+   "with": "MIR.Boot",
+   "point": "Priroda's jobs.toml rows (owner priroda) and their calendars (X7)."
+  },
+  {
+   "owner": "MIR.Priroda",
+   "with": "the program whose answer names a callee's defining unit (MIR.Link, MIR.Build or MIR.Driver)",
+   "point": "At M1: the cross-unit question of W56, its subject, kind and the price of a cycle among units (X23)."
+  },
+  {
+   "owner": "MIR.Emit",
+   "with": "MIR.Opt, MIR.Facts, MIR.Forensics, MIR.Link, MIR.Driver",
+   "point": "FORMATS.md: fragment and encoded-table layouts, identity kinds 178 to 183."
+  },
+  {
+   "owner": "MIR.Driver",
+   "with": "MIR.Template, MIR.Forensics",
+   "point": "driver.kinds: subjects, projections and decoder names of driver.unit_findings, driver.unit_object, driver.invocation."
+  },
+  {
+   "owner": "MIR.Driver",
+   "with": "MIR.Base, MIR.Build, MIR.Facts, MIR.Lint, MIR.Forensics",
+   "point": "StartRequest field order, Registries' members, RegistrationEntry use; mir_main's parameter list (with Base)."
+  },
+  {
+   "owner": "Each program 6 to 23",
+   "with": "MIR.Base, MIR.Driver",
+   "point": "Its register_<program> parameter list and result, and the manifest name of the library holding its register.hpp."
+  },
+  {
+   "owner": "MIR.Forensics",
+   "with": "MIR.Boot",
+   "point": "The calendar of Forensics' jobs.toml row (X22)."
+  },
+  {
+   "owner": "MIR.Forensics",
+   "with": "MIR.Base",
+   "point": "The session number under which reduction candidates are held; the stored layouts of the input record, behaviour, Clue and its key, trace and finding sets."
+  }
+ ],
+ "for_coordinator": [
+  "1. Where the generate step of the per-owner kinds headers sits (T9, both question tables). The briefs disagree. tree.md 2.6, abi.md 4 and sema.md 2.2 put the step in the owner's manifest. ir.md 3 keeps it in IR's `ask` and holds the decision; mach.md 6 and priroda.md 3.2 declare no kinds library until it is ruled; emit.md 6 assumes IR's generator emits Emit's module. Choice: (a) each owner's manifest declares `<owner>.kinds` with a generate step running the table owner's generator over its own rows. Every owner of a row of either table inherits that table's program, so (a) is open to all of them. (b) The step stays in IR's and Tree's `ask`, and each owner declares a header-only library over the staged output under out/gen/ir or out/gen/tree; tree.md, abi.md and sema.md then change.",
+  "2. X5 against front.preprocessed, front.pp_normal_form and front.raw_normal_form (front-2.md 2.4 waits on this). Their answers hold line numbers and root-relative paths, which is X5's stated reason for making rendering questions session questions. Choice: (a) they are persistent, being printed answers and not renderings of findings, and front-2.md section 1's 'a stored answer holds no line number' is stated to exclude printed answers, as front.line_table already does. (b) They are session questions. Then by X21, insn.assembled under assembler-with-cpp is a session answer (insn.md 2.6 changes), and Forensics' L0 and L1 compare answers are session answers, so forensics.md narrows its per-commit reuse claim to L2 to L9.",
+  "3. X21 against W2, M7 and W34 (context reads). Tree's context-relative observation records a session question's projection at the Point, valued by that projection's identity. Read literally, X21 marks every asker that records one. Choice: (a) X21 does not reach context reads or SessionMemo reuse: the mark arises only where a subject names a session answer or a registered session kind is asked through `ask`, then passes through observations of marked answers. base.md 4.2 is now written so (I added the registered-kind sentence), and abi.md, sema.md and tree.md rely on it. (b) X21 reaches context reads. Then Sema's chunks, Abi's persistent questions and every Point-taking question of Template are never stored, and a ruling is needed on what persists.",
+  "4. The GNU witness. FOUNDATION rulings 17 and 18 still provide it; MIR.md section 8 item 1 says no second compiler witnesses the build (after ruling 35); boot.md 1, 3.2, 3.4.3 and 3.6 still build it (witness.lock, `witness`, `seedbuild --compiler witness`). Choice: (a) ruling 35 withdraws the witness: strike it from boot.md and amend FOUNDATION 17 and 18. (b) The witness stands: restore it in MIR.md 4.2 and section 8.",
+  "5. The owner's answers to W4, W53 and W78 are recorded in RULINGS-wave3.md but are not written into the briefs, which still hold them open. driver.md 2.7 says the resident is started by `mir serve` and drained by MIR.Build and the yard, against the W78 answer (a standing service the yard starts with the machine, with no idle end) and against MIR.md 4.24, which already has that answer. Choice: (a) write the answers in: cache.md 5 and 2.4 (W4: the live cache on a branch rewritten at each consolidation, stable versions as release assets), priroda.md 6 and its 'until answered' sentences (W53: Linux on the Pi 4, done-when on the better hosts, family judge reported, not gated), driver.md 5 item 1 and 2.7 (W78). (b) Keep them open as instructed.",
+  "6. Standard of a C++ unit given no -std (X13 rules only C; W80; the seed's default gnu++17 is neither value of the dialect slot; CMake's C++ identification compiles without -std). Choice: (a) such a unit is c++20, a declared divergence, with the oracle given -std=c++20. (b) It is refused with a finding naming W80, and CMake's C++ identification leaves the done-when. driver.md 2.1 refuses it until ruled.",
+  "7. FOUNDATION ruling 13 against W63, raised by Emit's editor. Stored positions are byte offsets, so a line inserted above a function shifts them. W63's promise that body identities do not change then holds only if the origin and source tables of the IR form, of MachFunction and of priroda.body stand beside the body and outside its identity, as ruling 23 does for Tree's chunks. Choice: (a) rule them outside identity; this touches IR, Mach and Priroda. (b) Narrow W63 to line numbers, and restate emit.md 3.5 and its section 4 line test.",
+  "Conditional, only if MIR.Boot finds seed.lock lacks the <arch>-stx-windows-msvc triples (W10 fallback). A difference the Windows study states outside the predefined macros has no mechanism (front-2.md 2.2). Choice: (a) declared rewrites of the oracle request, applied by Boot and recorded in Front's normal form. (b) The Windows targets leave Front's second-part done-when until the seed carries the triples."
+ ]
+}
