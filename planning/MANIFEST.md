@@ -1,6 +1,6 @@
 # MIR build manifests, format 1: a TOML surface over one canonical JSON document
 
-Status: final specification for the Coordinator, 2026-12-24, on the foundation of `planning/FOUNDATION.md`. It supersedes `planning/draft/MANIFEST.md`, which was written on the earlier foundation and assumed two readers; what changed is listed in section 12. Nothing was changed or run to write it. It replaces the surface syntax of `mir/boot/MANIFEST.md` (status "frozen, version 2"), whose section 1 defers to this specification. It leaves that document's model as it is: blocks in declaration order, exhaustive public headers, sources with operating-system and architecture conditions, parents, link texts and link words, tests with data, tools, and generate steps with literals, including `@epochs`. The model becomes the `mir-program` kind of section 3.12. The same format also describes the owner's other repositories and outside packages.
+Status: final specification for the Coordinator, 2026-12-24, on the foundation of `planning/FOUNDATION.md`. It supersedes `planning/draft/MANIFEST.md`, which was written on the earlier foundation and assumed two readers; what changed is listed in section 12. Nothing was changed or run to write it. It replaces the surface syntax of `mir/boot/MANIFEST.md` (status "frozen, version 2"), whose section 1 defers to this specification. It leaves that document's model as it is: blocks in declaration order, exhaustive public headers, sources with operating-system and architecture conditions, parents, link texts and link words, tests with data, tools, and generate steps with literals, including `@epochs`. The model becomes the `mir-program` kind of section 3.12. The same format also describes the owner's other repositories and outside packages. Amended on 2026-12-24 by the Coordinator's rulings on headers and package rules, which change format 1 itself (section 12, last part).
 
 ## Inputs
 
@@ -13,6 +13,8 @@ Status: final specification for the Coordinator, 2026-12-24, on the foundation o
 - The owner on the format: "We have a JSON and XML reader already. I'm going for JSON for now because its easier to configure, but ironically, XML is harder to mess up." The Coordinator took this as a requirement of strictness: one canonical form, every key checked against the schema, an unknown key or a wrong type refused with an error, nothing half-read.
 - The Coordinator's statement of the new bootstrap: the seed builder is written on STXlib, and stage 0 is a pinned list of seed-compiler commands that builds the needed part of STXlib and the seed builder, so there is exactly one reader, used by the seed builder, by MIR.Build and by every tool.
 - Read for this revision: `planning/FOUNDATION.md` in full; `studies/mir-on-stxlib.md` sections 1.6, 3 and 4; in STXlib (`~/Developer/work/windows-stx/stxlib`), `include/stxlib/json.hpp`, `json_tape.hpp`, `error.hpp`, `result.hpp`, the heads of `text.hpp`, `search.hpp`, `frozen_map.hpp`, `ordered_map.hpp` and `settings.hpp`, and the head of `src/algorithms/json/DESIGN.md`. Not read: the JSON reader's and writer's sources (`src/algorithms/json/*.cpp`). Statements about STXlib's behaviour below come from its headers alone.
+- The Coordinator's rulings of 2026-12-24, amending format 1 itself because no manifest exists in the format yet (there is no format 2): (1) a library key `system_headers`, unconditioned file entries under one directory, the include name being the path below that directory, with a member `place` of the closed vocabulary `first` (ahead of every other system directory, libc++'s included; the default) and `c_library` (after libc++ and the compiler's own headers, where a C library's headers stand), staged by the engine as one directory and given that place, as a system directory, in every compile whose closure holds the library, in every package; its need is STXlib's own `math.h`, which works by `#include_next <math.h>`, and later STXlib's own C runtime and Windows API headers at the second place; (2) a library key `internal_headers`, unconditioned file entries whose include name is the path below the package's `src/`, visible to every target of the same package whose closure holds the library and to no other package; its need is STXlib's sources including private headers and `.inc` tables by `src/`-relative paths from several libraries of the one package; (3) two closed-vocabulary keys on `[package]`, `rules` (`ordinary`, the default, or `house`, the build rules the owner's own repositories share, applied as engine policy: the house warning set as errors, mathematical functions not setting the error number, the strong stack protector, hidden visibility for symbols and for inline functions, position-independent code, the frame pointer where the target requires it) and `exceptions` (`true`, the default, or `false`), selecting the feature slots a package's sources compile under; they are slots, not words, no compile word appears in any manifest, and section 5's exclusions stand; (4) no schema change for generated headers.
+- The owner's requirements that govern the whole specification, as the Coordinator restated them with those rulings: it is never a script language (no variables, functions, loops, includes, arithmetic or general conditionals), it is in Cargo's manner, and it is strict: every key is in the schema, an unknown key or a wrong type is one named error at one position, nothing is half-read.
 - Read for the check of this revision: the same headers, and `hash_map.hpp`, `ordered_map.hpp`, `frozen_map.hpp`, `inline_vector.hpp`, `ascii.hpp`, `files.hpp` (`read_file`, `write_file`), `numeric_text.hpp` and `path.hpp`, so that every STXlib name used below was found as named; and, in `src/algorithms/json/tape_reader.cpp`, the value loop's depth check, which counts every value, scalars included (2.7).
 
 ## 0. Shape
@@ -321,7 +323,7 @@ Arrays keep their written order everywhere, and no array is ever sorted by the r
 | `workspace.members` | Member numbering |
 | `values` of an enumerated feature | Vocabulary order; the default is named separately |
 
-`headers`, `uses`, `data` and `labels` keep their written order, but their meaning does not depend on it. Reordering them still changes identity, and that is accepted. Tables whose order carries no meaning (`dependencies`, `features`, `env`) are objects and so are sorted.
+`headers`, `internal_headers`, the `files` of `system_headers`, `uses`, `data` and `labels` keep their written order, but their meaning does not depend on it. Reordering them still changes identity, and that is accepted. Tables whose order carries no meaning (`dependencies`, `features`, `env`) are objects and so are sorted.
 
 ### 2.5 Normalization
 
@@ -335,11 +337,16 @@ Normalization runs only after every check of section 3.14 has passed, so no inse
    - an output string becomes `{"name":..,"role":<by extension>}`;
    - a single condition value becomes a one-element array, except the value of a boolean feature;
    - a boolean feature `f = b` becomes `{"default":b}`.
-2. **N2, defaults fill.** Every key the schema gives a default for the target's kind is present, with its default where it was not written. Conventions are included. A key with no default (`when`, `program`, `runner`, `external`, `exports`) appears only when written. A key the kind forbids is absent.
+2. **N2, defaults fill.** Every key the schema gives a default for the target's kind is present, with its default where it was not written. Conventions are included. A key with no default (`when`, `program`, `runner`, `external`, `exports`, `system_headers`) appears only when written. A key the kind forbids is absent. The keys of the rulings of 2026-12-24 fill as follows, and in no other way:
+   - `[package]` of kind `package`: `rules` becomes `"ordinary"` and `exceptions` becomes `true` where not written; in `mir-program` both are forbidden and absent;
+   - a library of a package: `internal_headers` becomes `[]` where not written;
+   - a written `system_headers`: its `place` becomes `"first"` where not written; `directory` and `files` are required and have no default.
+
+   N1 has already expanded each string entry of `internal_headers` and of `system_headers.files` to `{"path":..}`, as it does in every file list.
 3. **N3, condition sets are reordered** into vocabulary order. For an enumerated feature, that is the order of its declared `values`.
 4. **N4, serialize** as in section 2.3, through a `JsonWriter` in canonical mode (request W1) with a byte limit of 16,777,216. The normalizer gives each object's members in increasing bytewise order of their names: for an object whose keys the schema fixes, from the schema's own key table, an STXlib `FrozenTextMap` built once, which keeps its keys in byte order; for an object whose keys the author names (`dependencies`, `features`, `env`, a profile's `features` and `dependencies`, a `when`'s `features`), through an STXlib `OrderedTextIndex`, walked in order. The writer refuses a key out of order, so a fault in the normalizer cannot produce a document that is not canonical.
 
-**Defaults belong to the format.** The table of defaults and conventions is part of format 1. Changing any default, or adding a key with a default, is format 2. A manifest's identity therefore moves only when its author changes its `format` line, which is a deliberate act.
+**Defaults belong to the format.** The table of defaults and conventions is part of format 1. Changing any default, or adding a key with a default, needs a new format number. A manifest's identity therefore moves only when its author changes its `format` line, which is a deliberate act. The keys `system_headers`, `internal_headers`, `rules` and `exceptions`, and their defaults, were added to format 1 itself by the Coordinator's rulings of 2026-12-24, not as format 2, because no manifest existed in the format, so no identity could move.
 
 **Output bound.** For every kind, normalization refuses canonical bytes past 16 MiB with `canonical-too-large`: the writer's byte limit is met, it fails with `limit_exceeded`, and the reader reports the class at 1:1 in the syntax form of the message, with no keypath. The writer's string grows through STXlib's allocator, so no output buffer is sized in advance. A writer failure other than the byte limit (`out_of_memory`, or `invalid_argument` from the canonical mode's key order, which only a defect of the normalizer can cause) is no class of this specification and is reported as 1.5's "Record form" states for failures that belong to no input.
 
@@ -355,7 +362,7 @@ This is a property of the format, checked by the corpus, not the size of a buffe
 | Identity | Over | Used by |
 |---|---|---|
 | Manifest identity | BLAKE3-256 of the canonical bytes, written as 64 lower-case hex digits | MIR.Base stores the document under it; the reading of a `mir.toml` is a MIR.Base question keyed by the file's content identity, whose answer is the canonical bytes or the error line; lock `manifests`; `seedbuild describe` and `mir describe` print the bytes |
-| Target identity (packages) | BLAKE3-256 of the canonical bytes of one element of `target` | MIR.Build's action keys observe it, together with the slots their conditions read (base.md 3.1), so editing one target leaves another's actions valid |
+| Target identity (packages) | BLAKE3-256 of the canonical bytes of one element of `target` | MIR.Build's action keys observe it, together with the slots their conditions read (base.md 3.1), so editing one target leaves another's actions valid. A compile action also observes its package's `rules` and `exceptions` slots, which live in `package` and not in any element of `target` |
 | Model epoch (`mir-program`) | exactly MANIFEST.md 3.7, over the model of section 3.12, never over JSON or text | `seedbuild epochs`, the `@epochs` array linked into `mir`, MIR.Base rule epochs. MIR.Build reproduces it by the same rule (interfaces-8) |
 | Lock seal | BLAKE3-256 of the canonical bytes of the lock's `lock` value | lock integrity (section 4) |
 | `declared` | BLAKE3-256 of the canonical array of dependency declarations | lock staleness (section 4) |
@@ -425,15 +432,19 @@ A violation is `bad-path`. The Windows exclusions make every valid manifest usab
 | `instrument` (instrumentation) | `none`, `address_undefined`, `thread`, `profile` | yes |
 | `opt` (optimization tier) | `o0`, `o1`, `o2` | no; profiles only |
 | `debug` (debug policy) | `none`, `lines`, `full` | no; profiles only |
+| `rules` (build rules) | `ordinary`, `house` | no; selected by `[package]` only (3.3) |
+| `exceptions` (C++ exceptions) | `true`, `false` (booleans, not strings) | no; selected by `[package]` only (3.3) |
 | project features | as each package declares them | yes, under `features` |
 | language | from the extension (section 3.6) | no |
 | conventions | engine policy derived from the target | no |
+
+One closed vocabulary of format 1 is not a slot: the `place` of a library's `system_headers` (3.9), `first` then `c_library`, in that order. Nothing conditions on it.
 
 A request names its target `<arch>-<os>`.
 
 The kind sets the language dialect, as engine policy:
 - `mir-program` sources compile with MANIFEST.md 3.3's dialect words.
-- Package sources compile as ordinary C11 and C++20, with MIR's libc++ and exceptions.
+- Package sources compile as ordinary C11 and C++20, with MIR's libc++, under the slots their package's `rules` and `exceptions` select (3.3): with exceptions unless `exceptions = false`, and under the house rules when `rules = "house"`. The compile words each slot value stands for are engine policy; no manifest names one.
 
 ### 3.2 Root sections
 
@@ -458,8 +469,15 @@ The kind sets the language dialect, as engine policy:
 |---|---|---|---|---|
 | `name` | name | required | yes | The package name, and the qualifier others use. In `mir-program` it equals the folder name and is a program of the table (layer 3) |
 | `kind` | `"package"` or `"mir-program"` | `"package"` | yes | `mir-program` restricts the schema to MANIFEST.md's model (section 3.12) |
+| `rules` | `"ordinary"` or `"house"` | `"ordinary"` | forbidden | The build rules the package's sources compile under, a slot (3.1). `house` is the build rules the owner's own repositories share, applied as engine policy: the house warning set as errors, mathematical functions not setting the error number, the strong stack protector, hidden visibility for symbols and for inline functions, position-independent code, and the frame pointer where the target requires it. `ordinary` is 3.1's ordinary compile |
+| `exceptions` | boolean | `true` | forbidden | Whether the package's sources compile with C++ exceptions, a slot (3.1) |
 
-Canonical: `{"kind":..,"name":..}`.
+- `kind` is checked first (P0 step 0.2), so the kind that admits or forbids `rules` and `exceptions` is known before they are.
+- They are keys of `[package]` only. Written on a target, in a profile, in a dependency entry or in `[workspace]` either is `unknown-key`, and in a `when` it is `bad-condition` (3.7, 3.14): there is no per-target, per-source, per-profile or per-request form.
+- Both keys apply to every source of the package, host builds included (3.4), and to no other package's sources: a package's compile never takes a dependency's `rules` or `exceptions`.
+- Neither is a compile word. Each is one value of a slot that format 1 declares, and the words it selects are engine policy (section 5).
+
+Canonical, packages: `{"exceptions":..,"kind":"package","name":..,"rules":..}`, both filled by N2 (`{"exceptions":true,"kind":"package","name":"p","rules":"ordinary"}` when neither is written). Canonical, `mir-program`: `{"kind":"mir-program","name":..}`.
 
 | `[workspace]` key | Type | Default | Meaning |
 |---|---|---|---|
@@ -469,7 +487,7 @@ Canonical: `{"members":[..]}`. The lock and the honoured profiles live at the wo
 
 ### 3.4 Features, profiles and the request
 
-**`[features]`.** Each key is a feature name, which may not be `os`, `arch`, `instrument`, `opt`, `debug` or `features` (`reserved-name`). Its value is one of:
+**`[features]`.** Each key is a feature name, which may not be `os`, `arch`, `instrument`, `opt`, `debug`, `rules`, `exceptions` or `features` (`reserved-name`), so that no feature shares a name with a slot of 3.1. Its value is one of:
 
 | Value | Meaning | Canonical |
 |---|---|---|
@@ -503,12 +521,13 @@ Profiles count only in the root manifest of a request. A dependency's profiles a
 **The request** is (root manifest, target `<arch>-<os>`, profile, products). The profile is `release` unless named. It yields one complete feature set per package:
 - `os` and `arch` come from the target;
 - `opt`, `debug` and `instrument` come from the profile;
+- `rules` and `exceptions` come from the package's own `[package]` (3.3), and no profile, dependency entry or request sets them;
 - each project feature starts at its default. It is overridden by the `features` of the dependency entries that reach the package, then by the root profile's `features` and `dependencies`.
 
 Two dependents setting one feature differently, without the root profile settling it, is `feature-conflict` (layer 3).
 
 **Host builds.** Tools, and every library in a tool's closure, are built for the machine that runs the build, never instrumented:
-- for packages: that machine's os and arch, the `release` slots, and the request's project features;
+- for packages: that machine's os and arch, the `release` slots, the request's project features, and the package's own `rules` and `exceptions`;
 - for `mir-program`: MANIFEST.md 3.4's rule, the `x86_64-linux` tree of the seed's lock, never sanitized.
 
 ### 3.5 `[dependencies]`
@@ -538,7 +557,7 @@ Canonical keys: `branch`, `features`, `git`, `package`, `rev`, `tag`, `when`, ea
 
 **Where each form is admitted:**
 - **Conditioned positions** (`when` admitted): `sources`, `data`, `link`.
-- **Unconditioned positions:** `headers`, generate `inputs`, `exports`, `install.files`.
+- **Unconditioned positions:** `headers`, `internal_headers`, `system_headers.files`, generate `inputs`, `exports`, `install.files`. `internal_headers` and `system_headers.files` admit path and tree entries only, as `headers` does; generated headers keep their own route (3.10).
 - **Whole-step references** `{ generated = step }`, without `output`, are admitted only in `sources`.
 - **Single-output references** `{ generated, output }` are admitted in `data`, `exports`, `inputs` and `install.files`.
 - **Splice points** are admitted only in `sources` and `data`.
@@ -557,6 +576,7 @@ A file named by a conditioned path entry inside a tree is therefore never also t
 | `sources`, compiled | `.c` (C11), `.cpp` `.cc` `.cxx` (C++20), `.cppm` (C++20 module interface), `.S` (assembly through the preprocessor), `.s` (unpreprocessed GNU assembly, compiled with the target's compile words alone) | `.c` `.cpp` `.S` `.s` |
 | `sources`, private include | `.h` `.hpp` `.hh` `.hxx` `.inc` | `.h` `.hpp` |
 | `headers` | `.h` `.hpp` `.hh` `.hxx` `.inc` | `.h` `.hpp` |
+| `internal_headers`, `system_headers.files` | `.h` `.hpp` `.hh` `.hxx` `.inc` | forbidden |
 | `link` | `.tbd` (requires `when.os` exactly `["macos"]`); `.def` (requires exactly `["windows"]`); `{ system = "name", when }`, a system library linked by name, with name `[A-Za-z0-9_.+-]+` | `.tbd`, `.def` |
 | `data`, `inputs`, `install.files`, `exports` | any | `data`, `inputs`: any |
 
@@ -574,6 +594,8 @@ Anything else is `bad-extension`. A `.tbd` or `.def` without its system is `link
 - no comparison and no nesting beyond `features`;
 - no named or referenced condition;
 - no condition on the build machine or the environment.
+
+`opt`, `debug`, `rules` and `exceptions` are slots but not condition keys (3.1): a `when` naming one is `bad-condition`, as any key other than `os`, `arch`, `instrument` and `features` is.
 
 Evaluating a condition reads exactly the slots it names, one at a time, as MIR.Base observations (base.md 3.1). An entry with no `os` key therefore never observes the system. An empty `when` (`{}`) or an empty set is `bad-condition`.
 
@@ -614,8 +636,21 @@ Every reference to a target of the same package names an element declared earlie
 
 A target compiles with:
 - an include view holding exactly the declared and generated public headers of the libraries in its closure, its own generated private headers, and its own private sources (MANIFEST.md 3.2);
+- in packages, the internal headers (`internal_headers`) of the libraries in its closure that belong to its own package, at their include names below `src/`, in the same include view;
+- the system headers (`system_headers`) of every library in its closure, whichever packages the library and the compiling target belong to, each library's staged as one directory and given its `place` as a system directory: `first` ahead of every other system directory, libc++'s included; `c_library` after libc++'s and the compiler's own headers;
 - its own `defines`;
 - the `public_defines` of its closure.
+
+**Who sees which header**, side by side:
+
+| Kind of header | Seen by |
+|---|---|
+| declared public (`headers`) and generated `header` outputs of a library | every target, of any package, whose closure holds the library |
+| private include (an include extension in `sources`), generated `private` outputs, and a generated `header` of a non-library owner | the owning target's own sources only |
+| internal (`internal_headers`) | every target of the same package whose closure holds the library; no target of any other package, even one whose closure holds the library |
+| system (`system_headers`) | every compile whose closure holds the library, in every package, as a system directory at its `place` |
+
+The three rows other than the system one are found by include name in the include view; a system header is found by the compiler's search of its system directories, which is how `#include_next` from a `first` header reaches libc++'s and the C library's header of the same name.
 
 An image links, in order:
 - its objects;
@@ -635,6 +670,8 @@ A shared library in the closure is linked as its image (or its import library), 
 | Key | Type | Meaning | Default | `mir-program` |
 |---|---|---|---|---|
 | `headers` | unconditioned file entries | Public headers, an exhaustive list (boot-include-granularity). The include name is the path with the leading `include/` removed. Every header path begins `include/` (`header-outside-interface`) | convention | admitted; paths only; each begins `include/mir/<program>/`; default `[]` |
+| `internal_headers` | unconditioned file entries: paths and trees | Headers internal to the package. The include name is the path with the leading `src/` removed. Every entry lies under `src/` (`header-outside-interface`). Visible to every target of the same package whose closure holds this library, and to no other package (3.8) | `[]` (no convention, 3.13) | forbidden |
+| `system_headers` | inline table `{ directory, files, place }` | Headers staged by the engine as one directory and given `place`, as a system directory, in every compile whose closure holds this library, in every package (3.8). `directory` is a path of a directory; `files` is unconditioned file entries, paths and trees, at least one, each lying under `directory` (`header-outside-interface`); the include name is the path below `directory`. `place` is `"first"` (ahead of every other system directory, libc++'s included) or `"c_library"` (after libc++'s and the compiler's own headers, where a C library's headers stand) | absent; within it, `place` defaults to `"first"`, and `directory` and `files` are required | forbidden |
 | `public_defines` | as `defines` | also applied to every target whose closure holds this one | `[]` | forbidden |
 | `type` | `"static"` or `"shared"` | | `"static"` | forbidden |
 | `export` | boolean | visible to other repositories, and installed | `false` | forbidden |
@@ -645,7 +682,9 @@ A shared library in the closure is linked as its image (or its import library), 
 
 - `whole` and `bundle` are false on a shared library (`conflicting-keys`).
 - The archive or image base name is `<package>` when the target name equals the package name, else `<package>_<name>`. In `mir-program`, MANIFEST.md 3.5's names stand.
-- Canonical keys, packages: `abi_version` and `exports` (shared only), `bundle`, `defines`, `export`, `headers`, `kind`, `link`, `link_words`, `name`, `public_defines`, `sources`, `type`, `uses`, `when` (if written), `whole`.
+- "Under" for the two new keys: a path entry's path begins `src/` (or `<directory>/`) and has at least one segment below it; a tree entry's path is `src` (or `directory`) itself or begins `src/` (or `<directory>/`).
+- Canonical keys, packages: `abi_version` and `exports` (shared only), `bundle`, `defines`, `export`, `headers`, `internal_headers`, `kind`, `link`, `link_words`, `name`, `public_defines`, `sources`, `system_headers` (if written), `type`, `uses`, `when` (if written), `whole`.
+- Canonical `system_headers`: `{"directory":..,"files":[..],"place":..}`, with `place` filled as `"first"` when not written (`{"directory":"d","files":[{"tree":"d"}],"place":"first"}`). Canonical `internal_headers`: an array of file entries, `[]` when not written.
 - Canonical keys, `mir-program`: `headers`, `kind`, `link`, `link_words`, `name`, `sources`, `uses`.
 
 **`executable`** (a product for the target; packages only)
@@ -733,7 +772,7 @@ Canonical keys: `args`, `inputs`, `kind`, `name`, `outputs`, `tool`. Canonical o
 - `<package>` for an owner named after its package;
 - otherwise `<package>/<owner>`.
 
-It differs from every declared header's include name (`include-name-collision`).
+It differs from every declared public header's include name (`include-name-collision`). Whether it must also differ from internal headers' include names is not ruled (section 13).
 
 **Protocol.** Seedbuild and MIR.Build use the same protocol (MANIFEST.md 3.4):
 
@@ -757,6 +796,8 @@ In a package, `tool = "@epochs"` is `bad-value`.
 **Conventional installed layout.** For packages:
 - the archive or image of every exported library, and of every library in its link closure, goes to `lib/`. On Windows a `.dll` goes to `bin/` and its import library to `lib/`;
 - public headers go to `include/` at their include names;
+- internal headers are never installed and enter no distillate, since no other package sees them (3.8);
+- system headers of an exported library, or of a library in its closure, are seen by other repositories' compiles (3.8), so the distillate carries each such library's staged directory and its `place`; where in the installed layout that directory goes is open (section 13);
 - exported tools, and executables with `install = true`, go to `bin/`;
 - the export distillate goes to `lib/mir/<package>.json`. It is canonical JSON written by MIR.Build: each exported target, with its usage requirements (include names, public defines, link texts and words, system libraries), its product paths and the package's feature values. Another repository's MIR.Build reads it with the strict parser and then checks every object of it against the distillate's schema through the member-set check (request M1), refusing an unknown or missing member or a wrong type as `distillate-invalid` before using any of it. It replaces CMake package configs and GUI.Forms's test-cache description.
 
@@ -777,6 +818,7 @@ Canonical: `{"files":[..],"to":..}` (+`when`). Two rules placing one destination
 | Part | Admitted |
 |---|---|
 | Sections | `format`, `package`, `target` |
+| `package` keys | `name`, `kind` |
 | Target kinds | `library` (a module), `test`, `tool`, `generate` |
 | `library` keys | `kind`, `name`, `headers`, `sources`, `link`, `link_words`, `uses` |
 | `test` keys | `kind`, `name`, `sources`, `uses`, `data` |
@@ -791,6 +833,8 @@ Further rules:
 - A `sources`, `link` or `data` path beginning `include/` is `source-in-include`.
 - A module holds at least one header, source or whole-step entry; a test holds at least one source and at least one use; a tool holds at least one source (`empty-target`).
 - Every generate step has exactly one owner, a library (`unowned-output`, `step-owned-twice`).
+
+**The keys of the rulings of 2026-12-24 are forbidden** (`mir-program-forbids` at the key): `rules` and `exceptions` on `[package]`, and `system_headers` and `internal_headers` on a library. The reason is 3.12's own rule, that `mir-program` admits MANIFEST.md's model and nothing else. Beyond it: MIR's own programs are written on STXlib and inherit by module, so no program declares system headers of its own; a program's compiles would take STXlib's only through a closure that holds the STXlib library declaring them (3.8), and how a program's closure comes to hold it is not stated by format 1 (section 13); the build rules and exceptions of `mir-program` sources are the kind's engine policy (3.1), not a package's choice; and a program's private includes are `sources` entries of its module, MANIFEST.md 3.2's model, which has no package-wide internal header. None of them enters the model of MANIFEST.md 2, so none could enter an epoch.
 
 **The program table stays in the builder.** Seedbuild holds the plan's table of programs and admitted parents compiled in, and `--table <file>` replaces it in tests of seedbuild only (MANIFEST.md 3.1). MIR.Build holds the same table compiled in. No manifest can widen the lower triangle.
 
@@ -830,6 +874,7 @@ Convention fills keys of declared targets and never declares a target. Writing a
 | test with `program` | `[]` | — |
 | test_set | `[]`; its `tree` defaults to `tests/<name>` | — |
 
+- `internal_headers` and `system_headers` have no convention: absent means `[]` and absent respectively. A conventional `sources` tree such as `src` does not also take a file that `internal_headers` or `system_headers.files` names, by the tree rule of 3.6 (a path entry anywhere in the package, or a tree inside it, excludes the file).
 - A conventional tree whose directory is absent counts as empty.
 - A written tree whose directory is absent is `path-missing`.
 - A target whose sources and headers resolve to nothing on every target is `empty-target` (layer 3).
@@ -847,7 +892,7 @@ C1 and C5 are answered by STXlib's member-set check (request M1). For each table
 | Step | Where | Check, in order |
 |---|---|---|
 | 0.1 | root | Neither `package` nor `workspace`: `missing-key` (`package`, 1:1). Both: `conflicting-keys` at the later header |
-| 0.2 | `package.kind` | `wrong-type`; then `bad-value` |
+| 0.2 | `package.kind` | `wrong-type`; then `bad-value`. The other keys of `[package]`, `rules` and `exceptions` among them, are then checked by step 2 |
 | 1 | root sections, in document order | `unknown-section`; `mir-program-forbids`; `wrong-type` at the header for a section written in the other header form (`[[package]]`, `[target]`), since 3.2 fixes each section's form |
 | 2 | in each table or inline table, its keys in document order, except that a target's `kind` is checked first (`missing-key` at the header when absent, then `wrong-type`, then `bad-value` or `mir-program-forbids`) | C1 to C4 for each key, then C5 to C7 for the table |
 | C1 | key | `unknown-key`, or `mir-program-forbids` |
@@ -858,6 +903,21 @@ C1 and C5 are answered by STXlib's member-set check (request M1). For each table
 | C6 | table | `conflicting-keys` |
 | C7 | table, by its kind | `link-without-os`, `header-outside-interface`, `source-in-include`, `bad-epochs-step`, `empty-target` (`mir-program`), `count-limit` |
 
+**Where the keys of the rulings of 2026-12-24 fail in P0**, each at the first byte of the offending key, value or entry:
+
+| Violation | Step | Class |
+|---|---|---|
+| `rules`, `exceptions`, `system_headers` or `internal_headers` in `mir-program` | C1 | `mir-program-forbids` |
+| in a package: `system_headers` or `internal_headers` on a target that is not a library; `rules` or `exceptions` on a target, in a profile, in a dependency entry or in `[workspace]`; a key of `system_headers` other than `directory`, `files` and `place`; a `when` (or any key but `path` or `tree`) in an entry of `internal_headers` or `system_headers.files`, at that key (C1 of the entry) | C1 | `unknown-key` |
+| `rules` or `exceptions` as a key of a `when` | C3 | `bad-condition` |
+| `rules`, `place` or `directory` not a string; `exceptions` not a boolean; `system_headers` not an inline table; `internal_headers` or `files` not an array; an entry of either list not a string or a path or tree entry | C2 | `wrong-type` |
+| `rules` outside `ordinary`, `house`; `place` outside `first`, `c_library` | C3 | `bad-value` |
+| `directory`, or an entry's path, breaking 3.1's path rule | C3 | `bad-path` |
+| an entry whose extension 3.6 does not admit there | C3 | `bad-extension` |
+| `system_headers` without `directory` or `files` | C5 (of the `system_headers` table, at its `{`) | `missing-key` |
+| `files` empty | C3 | `bad-value` |
+| an `internal_headers` entry not under `src/`; a `system_headers.files` entry not under its `directory` (3.9) | C7 of the library, at the entry; the keys in canonical order (`headers`, then `internal_headers`, then `system_headers.files`), entries in array order | `header-outside-interface` |
+
 P1 runs only when P0 passes.
 
 **P1, package-wide checks.**
@@ -866,13 +926,13 @@ P1 runs only when P0 passes.
 |---|---|
 | 1 | `duplicate-name`: each target in array order against all earlier ones; then profile names; then dependency and member names |
 | 2 | Each element of `profile`, then each dependency, then each target in array order, then each install entry. Within an element, keys in canonical order and entries in array order: references (`unknown-reference`, `declared-later`, `wrong-kind`, `self-reference`, `duplicate-reference`, `qualified-own-package`), then `unknown-feature`, `unknown-dependency`, `unknown-step`, `step-owned-twice` |
-| 3 | Each step in array order: `unowned-output`, `duplicate-output`, `include-name-collision` |
-| 4 | `duplicate-path` and `path-case-collision`: each literal path in `sources`, `headers`, `link` and `data`, compared with every earlier one under ASCII case folding, reported at the later one |
+| 3 | Each step in array order: `unowned-output`, `duplicate-output`, `include-name-collision`. Then each library in array order, each literal path of its `internal_headers` in array order: `include-name-collision` when its include name (below `src/`) equals the include name (below `include/`) of a literal public header of any library of the package, reported at the internal header |
+| 4 | `duplicate-path` and `path-case-collision`: each literal path in `sources`, `headers`, `internal_headers`, `system_headers.files`, `link` and `data`, compared with every earlier one under ASCII case folding, reported at the later one. Since an internal header's include name is its path below `src/`, two libraries of one package whose internal headers share an include name share a path, so the collision is `duplicate-path`, or `path-case-collision` when the names differ only in case |
 | 5 | `canonical-too-large` |
 
 P1 finds names through an STXlib `HashTextIndex` per name space (targets, steps, outputs, features, dependencies and members, profiles), filled in array order, so that `duplicate-name` and `declared-later` fall out of the order of insertion. `duplicate-path` and `path-case-collision` insert each literal path, and its fold by STXlib's `ascii_lower` (`ascii.hpp`), into a `HashTextIndex` of their own, so "every earlier one" is one lookup and not a scan.
 
-Features and targets of other packages are unknown to the reader. A dependency feature named in a profile, or a qualified reference to another package, is checked in layer 3.
+Features and targets of other packages are unknown to the reader. A dependency feature named in a profile, or a qualified reference to another package, is checked in layer 3. So are the same collisions among header files reached through `tree` entries, which only a directory listing shows: an internal header's include name against a public header's of the same package (`include-name-collision`), and two such names equal under ASCII case folding (`path-case-collision`).
 
 **Reader errors** (syntax classes are in 1.5):
 
@@ -888,11 +948,11 @@ Features and targets of other packages are unknown to the reader. A dependency f
 | schema | `bad-name`, `reserved-name` | a name breaks 3.1, or is reserved |
 | schema | `bad-path` | a path or output name breaks 3.1 |
 | schema | `bad-extension` | an extension its position or role does not admit |
-| schema | `bad-value` | outside an enumeration or range; a malformed URL, revision, define or word; a literal `--in`/`--out`; a feature default not among its values |
-| schema | `bad-condition` | an unknown slot, a value outside its vocabulary, an empty `when` or set, or in `mir-program` an array value |
+| schema | `bad-value` | outside an enumeration or range (a `rules` or `place` outside its vocabulary among them); a malformed URL, revision, define or word; a literal `--in`/`--out`; a feature default not among its values; an empty `system_headers.files` |
+| schema | `bad-condition` | an unknown slot or a slot `when` does not admit (`opt`, `debug`, `rules`, `exceptions`), a value outside its vocabulary, an empty `when` or set, or in `mir-program` an array value |
 | schema | `duplicate-value` | a repeat in a condition set, `labels`, `values` or `members` |
 | schema | `link-without-os` | a `.tbd` without exactly `os = macos`, or a `.def` without exactly `os = windows` |
-| schema | `header-outside-interface` | a header outside `include/`, or outside `include/mir/<program>/` in `mir-program` |
+| schema | `header-outside-interface` | a header outside the directory that gives its include name: a public header outside `include/`, or outside `include/mir/<program>/` in `mir-program`; an internal header outside `src/`; a system header outside its `system_headers.directory` |
 | schema | `source-in-include` | a source, link or data path under `include/` |
 | schema | `bad-epochs-step` | an `@epochs` step that breaks 3.10 |
 | schema | `empty-target` | a `mir-program` target lacks what 3.12 requires |
@@ -910,8 +970,8 @@ Features and targets of other packages are unknown to the reader. A dependency f
 | reference | `step-owned-twice` | two whole-step entries name one step |
 | reference | `unowned-output` | a free step has an output that needs an owner, or a `mir-program` step has no owner |
 | reference | `duplicate-output` | two steps declare one output |
-| reference | `include-name-collision` | a generated header's include name equals a declared header's |
-| reference | `duplicate-path`, `path-case-collision` | a literal path declared twice, or two paths or include names equal under ASCII case folding |
+| reference | `include-name-collision` | a generated header's include name equals a declared public header's; an internal header's include name equals a public header's of the same package |
+| reference | `duplicate-path`, `path-case-collision` | a literal path declared twice, or two paths or include names equal under ASCII case folding; this covers two libraries of one package declaring internal headers of one include name |
 | limit | `canonical-too-large` | the canonical bytes would exceed 16 MiB |
 | canonical | `not-canonical` | a lock, fragment or distillate not in the form of 2.3 |
 
@@ -924,7 +984,7 @@ These need the file system, other manifests or the request. They are found from 
 | MANIFEST.md's file-system checks, applied to written and conventional paths and trees | `manifest-missing` (now `mir/<program>/mir.toml`), `path-missing`, `path-not-regular`, `path-through-link` |
 | MANIFEST.md's program checks | `program-folder-mismatch`, `unknown-program`, `program-not-parent`, `parent-program-invalid`, `parents-missing` |
 | MANIFEST.md's graph checks | `cycle` (Kahn's algorithm, naming the remainder), `tool-depends-on-user`, `tool-not-host-buildable` |
-| Packages | `package-cycle`, `not-exported`, `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision`, `distillate-invalid` (an export distillate that breaks its schema, 3.11) |
+| Packages | `include-name-collision` and `path-case-collision` among headers reached through trees (3.14, P1), `package-cycle`, `not-exported`, `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision`, `distillate-invalid` (an export distillate that breaks its schema, 3.11) |
 | Fragments | `fragment-name-collision`, `fragment-invalid`, `wave-limit` |
 | Lock | `lock-missing`, `lock-invalid` (a lock that breaks section 4's schema), `lock-stale`, `lock-seal`, `lock-mismatch`, `revision-conflict`, `lock-limit` |
 | Build, as MANIFEST.md 4 | `unsupported-target`, `empty-for-target`, `compile-failed`, `outside-view`, `generate-failed`, `generate-output-missing`, `generate-output-extra`, `archive-failed`, `import-library-failed`, `link-failed`, `test-failed`, and the new `test-timeout` |
@@ -978,7 +1038,11 @@ Nobody adds these by accident. Each needs a new format number and a ruling.
 - Globs, wildcards and regular expressions. A `tree` names a directory, not a pattern.
 - Negation, disjunction across slots, comparisons, version predicates, named conditions, and conditions on the build machine, the environment, `opt` or `debug`. What a target contains never depends on the optimization tier or the debug policy.
 - Feature implications and feature unification.
-- Raw compile words, per-source or directory-scoped options, include directories other than declared headers, language or standard selection, toolchain files, sysroot and SDK selection, link launchers, rule-template overrides. Every compile word is engine policy derived from slots. Float discipline is unrepresentable rather than checked (census construct 4). A need such as vendored code's warning exception (stx_skia, the codecs) is met by registering a slot in MIR.Driver and MIR.Base and adding its key in a new format, never by a word in a manifest.
+- Raw compile words, per-source or directory-scoped options, include directories other than declared headers, language or standard selection, toolchain files, sysroot and SDK selection, link launchers, rule-template overrides. Every compile word is engine policy derived from slots. This exclusion has no exceptions, and the keys of the rulings of 2026-12-24 are none:
+  - `system_headers` and `internal_headers` are declared headers: exhaustive file entries whose include names follow from their paths, as `headers`' do. The engine stages and places them; no manifest names an include directory, a search flag or an order beyond the two values of `place`.
+  - `rules` and `exceptions` are slots, each a closed vocabulary that format 1 declares, like `opt` or `instrument`. Their words are engine policy; no manifest writes a word, and nothing selects per source, per target or per directory.
+
+  Float discipline is unrepresentable rather than checked (census construct 4). A need such as vendored code's warning exception (stx_skia, the codecs) is met by registering a slot in MIR.Driver and MIR.Base and adding its key in a new format, never by a word in a manifest.
 - Configure-time probes, try-compile and compiler detection. Targets are declared and never detected (plan rule 6).
 - Version numbers, version requirements, a registry, a package manager, semver resolution, path dependencies, optional dependencies (use `when`), dev or build dependency tables (use `uses` and tools).
 - Private (non-transitive) uses. Every use is transitive, as MIR parents are.
@@ -1334,7 +1398,7 @@ files = ["LICENSE"]
 Canonical JSON:
 
 ```
-{"dependencies":{"gui_forms":{"branch":"main","features":{},"git":"https://git.example/gui_forms","package":"gui_forms"}},"features":{},"format":1,"install":[{"files":[{"path":"LICENSE"}],"to":"share/licenses/hello_forms"}],"package":{"kind":"package","name":"hello_forms"},"profile":[{"debug":"none","dependencies":{"gui_forms":{"reference_arithmetic":false}},"features":{},"instrument":"none","name":"shipping","opt":"o2"}],"target":[
+{"dependencies":{"gui_forms":{"branch":"main","features":{},"git":"https://git.example/gui_forms","package":"gui_forms"}},"features":{},"format":1,"install":[{"files":[{"path":"LICENSE"}],"to":"share/licenses/hello_forms"}],"package":{"exceptions":true,"kind":"package","name":"hello_forms","rules":"ordinary"},"profile":[{"debug":"none","dependencies":{"gui_forms":{"reference_arithmetic":false}},"features":{},"instrument":"none","name":"shipping","opt":"o2"}],"target":[
 {"args":[],"inputs":[{"path":"forms/main_window.form"}],"kind":"generate","name":"main_window","outputs":[{"name":"main_window_form.hpp","role":"header"}],"tool":"gui_forms.form_compiler"},
 {"defines":[],"install":true,"kind":"executable","link":[],"link_words":[],"name":"hello_forms","sources":[{"tree":"src"},{"generated":"main_window"}],"uses":[{"ref":"gui_forms.application"}]}]}
 ```
@@ -1396,10 +1460,10 @@ runs = [{ labels = ["unit"], timeout = 30 }]
 Canonical JSON:
 
 ```
-{"dependencies":{},"features":{"simd_kernels":{"default":true}},"format":1,"install":[],"package":{"kind":"package","name":"glyphs"},"profile":[],"target":[
+{"dependencies":{},"features":{"simd_kernels":{"default":true}},"format":1,"install":[],"package":{"exceptions":true,"kind":"package","name":"glyphs","rules":"ordinary"},"profile":[],"target":[
 {"defines":[],"export":false,"kind":"tool","link":[],"link_words":[],"name":"table_gen","sources":[{"tree":"tools/table_gen"}],"uses":[]},
 {"args":["--width","16"],"inputs":[{"path":"data/glyphs.txt"}],"kind":"generate","name":"tables","outputs":[{"name":"glyph_table.cpp","role":"source"},{"name":"glyph_table.hpp","role":"header"}],"tool":"table_gen"},
-{"bundle":false,"defines":[],"export":true,"headers":[{"tree":"include/glyphs"}],"kind":"library","link":[],"link_words":[],"name":"glyphs","public_defines":[{"define":"GLYPHS_STATIC=1"}],"sources":[
+{"bundle":false,"defines":[],"export":true,"headers":[{"tree":"include/glyphs"}],"internal_headers":[],"kind":"library","link":[],"link_words":[],"name":"glyphs","public_defines":[{"define":"GLYPHS_STATIC=1"}],"sources":[
 {"tree":"src"},
 {"generated":"tables"},
 {"path":"platform/glyphs_windows.cpp","when":{"os":["windows"]}},
@@ -1421,8 +1485,8 @@ What happens:
 | Census construct | Expression |
 |---|---|
 | 1, toolchain as code; 2, configure-time probes | Absent. Targets are declared, and toolchains, sysroots and the `tools` root are named roots of the request. A probe still needed becomes a tool emitting a header |
-| 3, usage requirements and generator expressions | The `uses` closure, `public_defines`, `link`, `link_words` and `when`. BUILD versus INSTALL interface becomes the include view versus the installed layout and the distillate. Profiles and features replace CONFIG |
-| 4, policy checks over flags | Unrepresentable: there are no raw compile words |
+| 3, usage requirements and generator expressions | The `uses` closure, `public_defines`, `link`, `link_words` and `when`. Package-private headers included by `src/`-relative paths become `internal_headers`; headers that must be found as a system directory ahead of libc++'s, or where a C library's headers stand, become `system_headers` with its `place`. Neither names an include directory or a search order (section 5). BUILD versus INSTALL interface becomes the include view versus the installed layout and the distillate. Profiles and features replace CONFIG |
+| 4, policy checks over flags | Unrepresentable: there are no raw compile words. The build rules the owner's repositories share become `rules = "house"`, and a package built without exceptions `exceptions = false`: slots whose words are engine policy |
 | 5, host tools, and cross builds importing them | `tool` targets and `generate` steps. Every tool is built for the build machine from the same description and store, so HostTools.cmake disappears |
 | 6, custom commands, `cmake -P` | `generate` steps with declared inputs and outputs; `cmake -P` scripts become C++ tools or `external` steps; chains use `{ generated, output }` inputs; `.inc` outputs take role `private` |
 | Per-document form, control and schema generation | One step per document, listed by a tool from a `{ tree = "forms" }` input, as a fragment filling `{ fragment = "forms_scan" }` in the owning library's `sources` |
@@ -1436,7 +1500,7 @@ What happens:
 | 14, Meson, NASM (Plan Paint codecs) | An `external` tool in a step, with `archive` and `header` outputs owned by a library |
 | Transitional Python build scripts | `external` tools from the pinned `tools` root, with their scripts as declared inputs |
 | GUI.Forms's Windows link system | `.def` link entries and `link_words`, as Core uses them |
-| Inexpressible | the Objective-C++ macOS host, Windows `.rc` and `.manifest` resources, bundles and signing, FreeBSD, Haiku, web and musl targets, and per-source warning exceptions for vendored code until their slots are registered |
+| Inexpressible | the Objective-C++ macOS host, Windows `.rc` and `.manifest` resources, bundles and signing, FreeBSD, Haiku, web and musl targets, per-source warning exceptions for vendored code until their slots are registered, and sources compiled with exceptions, or twice with different definitions, inside one package (section 13, item 3) |
 
 ## 9. Conversion from `mir.manifest` line syntax to `mir.toml`
 
@@ -1638,9 +1702,9 @@ It covers every error class, every detection point of 1.5, every row of the orde
 36. `mir-program` tests are `sources`, `uses` and `data` only: MANIFEST.md 2.4's model, with `--env`, `--filter` and `--regenerate` as request options.
 37. Builder-set environment names are reserved (`PATH`, `MIR_`, `QEMU_`, `ASAN_`, `UBSAN_`, `TSAN_`, `LSAN_`): a manifest cannot override the test contract.
 38. Every use is transitive, and there are no private uses: this matches MIR parents, and a private relation can come in a later format.
-39. No raw compile words, and the route for a needed word is a registered slot in a new format: action identity reads slots.
+39. No raw compile words, and the route for a needed word is a registered slot in a new format: action identity reads slots. *Changed.* The slots `rules` and `exceptions` (decision 61) were added to format 1 itself by the Coordinator's ruling, because no manifest existed in the format; the route stands for every later need.
 40. No `include_root`, `version` or `license` keys: no stated need, so they stay out.
-41. The kind sets the dialect: `mir-program` uses MANIFEST.md's words, and packages are ordinary C++20 with libc++ and exceptions. This is engine policy, not a key.
+41. The kind sets the dialect: `mir-program` uses MANIFEST.md's words, and packages are ordinary C++20 with libc++. This is engine policy, not a key. *Changed.* Whether a package compiles with exceptions, and under ordinary or house rules, is now selected by its `[package]` slots (decision 61); the language and standard stay the kind's.
 42. An absent conventional directory counts as empty: `headers = []` need not be written.
 43. The path rule excludes bytes and names illegal on Windows: every valid manifest works on every system.
 44. Exactly one of `package` and `workspace` per manifest: one meaning per file.
@@ -1658,6 +1722,13 @@ It covers every error class, every detection point of 1.5, every row of the orde
 56. No canonical bytes in any example are authoritative until the reader has produced them, and 7.1 shows the conversion only: MIR.Core's contents change with the foundation.
 57. Every canonical document a consumer reads, the lock, a fragment or a distillate, passes the strict parser and then its own schema through the member-set check before any of it is used (`lock-invalid`, `fragment-invalid`, `distillate-invalid`): the strictness asked of manifests holds for every document MIR reads, and a seal or digest proves only that bytes are unchanged, not that they mean anything.
 58. The canonical-JSON parser reads at `JsonLimits::depth` 9 and refuses a container at depth 9 itself: STXlib's depth counts scalars and format 1's counts containers, so neither 8 nor 9 alone is exact.
+59. A library key `system_headers`, file entries under one directory staged as one system directory at a `place` of `first` (the default) or `c_library`, seen by every compile whose closure holds the library, in every package: the Coordinator's ruling of 2026-12-24, for STXlib's own `math.h`, which works by `#include_next <math.h>` and so must be a real system directory searched before libc++'s and the C library's, and later for STXlib's own C runtime and Windows API headers at the second place.
+60. A library key `internal_headers`, file entries under `src/` named by their path below it, seen by every target of the same package whose closure holds the library and by no other package: the Coordinator's ruling of 2026-12-24, for STXlib's sources, which include private headers and `.inc` tables by `src/`-relative paths from several libraries of the one package.
+61. Two closed-vocabulary keys on `[package]`, `rules` (`ordinary` by default, or `house`) and `exceptions` (`true` by default, or `false`), selecting slots the package's sources compile under, with the house rules applied as engine policy: the Coordinator's ruling of 2026-12-24. They are slots, not words, and section 5's exclusion of raw compile words, per-source options and undeclared include directories stands without exception.
+62. No schema change for generated headers: the Coordinator's ruling of 2026-12-24. Generated headers keep 3.10's roles, ownership and include names, and the new header keys admit path and tree entries only.
+63. The four keys are amendments of format 1, not format 2: the Coordinator's ruling of 2026-12-24, since no manifest exists in the format and so no identity can move (2.5).
+64. All four keys are forbidden in `mir-program`: 3.12 admits only MANIFEST.md's model, which has no place for them, and MIR's own programs, written on STXlib, inherit by module (3.12). This follows from 3.12's rule and was not ruled separately; how a program's closure holds STXlib is open (section 13, item 20).
+65. A `system_headers` entry outside its directory and an `internal_headers` entry outside `src/` are `header-outside-interface`, and an internal header colliding with a public one is `include-name-collision`, with two libraries' internal headers of one name being `duplicate-path` or `path-case-collision`: each violation is the existing class whose meaning already covers it, so no class is added.
 
 ## 12. Changes from the draft
 
@@ -1693,11 +1764,35 @@ The grammar (1.2, 1.3), the bounds, the error classes and their order (1.5, 3.14
 - 3.15: positions come from the plain tree's (J2).
 - 10.1 and 10.2: `read_file`'s refusal is `too-large`; hex digits through `format_unsigned`; N3 without a sort; S1's depth counts containers, S1 has no grammar option, and S1 builds the `JsonDocument` with its tape's invariants.
 
+**Changed by the Coordinator's rulings of 2026-12-24, which amend format 1 itself (no manifest exists in the format; there is no format 2):**
+- Status and Inputs: the rulings, and the owner's governing requirements as restated with them.
+- 2.4: `internal_headers` and `system_headers.files` keep written order without meaning.
+- 2.5: N2 fills `rules` `"ordinary"`, `exceptions` `true`, `internal_headers` `[]` and `place` `"first"`; `system_headers` has no default; the defaults paragraph records that these entered format 1 itself, and that a later change of defaults needs a new format number.
+- 2.6: a compile action observes its package's `rules` and `exceptions` slots, which no target identity covers.
+- 3.1: the slots `rules` and `exceptions`, the vocabulary of `place`, and package sources compiling under the selected slots.
+- 3.3: `rules` and `exceptions` on `[package]`, forbidden in `mir-program`, and on `[package]` only; the canonical `package` object.
+- 3.4: `rules` and `exceptions` come from the package, in requests and host builds; they are reserved feature names.
+- 3.6: the new keys as unconditioned positions, path and tree entries only, with `headers`' extensions.
+- 3.7: `opt`, `debug`, `rules` and `exceptions` in a `when` are `bad-condition`.
+- 3.8: the include view gains internal and system headers; a table of who sees which header.
+- 3.9: `internal_headers` and `system_headers` on `library`, their canonical forms, and the meaning of "under".
+- 3.10: a generated header is checked against declared public headers; against internal headers is open.
+- 3.11: internal headers are never installed; the distillate carries system header directories and their place.
+- 3.12: `package` keys of `mir-program`; the four keys forbidden, and why.
+- 3.13: no convention for the new keys.
+- 3.14: step 0.2's note; the P0 table of where the new keys fail, `rules` and `exceptions` outside `[package]` and `when` in a header entry included; P1 steps 3 and 4 cover internal headers; tree-reached collisions go to layer 3; the meanings of `bad-value`, `header-outside-interface`, `include-name-collision`, `duplicate-path` and `path-case-collision` widened. No class is added.
+- 3.15: layer 3's package group gains the tree-reached header collisions.
+- 5: the exclusion of raw compile words restated, with the new keys shown to be declared headers and slots, not exceptions to it.
+- 7.2 and 7.3: the canonical `package` objects gain `exceptions` and `rules`, and 7.3's library gains `"internal_headers":[]`. 7.1, a `mir-program`, is unchanged.
+- 8: constructs 3 and 4, and the inexpressible row.
+- 11: decisions 39 and 41 changed; decisions 59 to 65 added.
+- 13: item 3 restated; items 11 to 21 added.
+
 ## 13. Open
 
 1. **The requests' names and shapes.** S1, J2, J3, M1 and W1 are stated as behaviours. Their names, and whether STXlib takes S1 as a facility of its own, are for STXlib's integrator. If STXlib refuses S1 as outside its scope, FOUNDATION.md's rule 2 puts it in MIR.Boot's `manifest` module, written on STXlib, and nothing else in this specification changes.
 2. **The offset `not-canonical` names.** By 2.7 it is the first failure of three steps in turn, so a reader or value-model failure late in a document is reported before whitespace earlier in it. It is deterministic and the corpus fixes it. Naming the first departing byte in reading order instead would need a canonical-input mode in STXlib's JSON reader, which is not requested. Locks, fragments and distillates are written by MIR's own canonical writer, so a non-canonical one is a defect or a hand edit.
-3. **STXlib's own manifest.** STXlib is the first repository described in this format, and seedbuild writes stage 0's command list from it. `studies/mir-on-stxlib.md` section 6 lists what its build needs: mathematical kernels compiled twice on x86-64 with different definitions; STXlib's `math.h` first among system includes; two sources compiled with exceptions while the rest is `-fno-exceptions`; a header generated at configure time; and about eight probes as declared facts. Format 1 has no per-source options, no exception slot, no include order and no raw words (section 5), packages compile with exceptions (3.1), and `duplicate-path` (3.14, P1 step 4) refuses one source listed in two targets. Some of these are steps or targets already; the rest needs registered slots and keys, that is format 2 and a ruling, before seedbuild can describe STXlib. This was not worked out here.
+3. **STXlib's own manifest.** STXlib is the first repository described in this format, and seedbuild writes stage 0's command list from it. `studies/mir-on-stxlib.md` section 6 lists what its build needs: mathematical kernels compiled twice on x86-64 with different definitions; STXlib's `math.h` first among system includes; two sources compiled with exceptions while the rest is `-fno-exceptions`; a header generated at configure time; and about eight probes as declared facts. The rulings of 2026-12-24 meet some of these: `math.h` first is `system_headers` with `place = "first"`; the private headers and `.inc` tables included from several libraries are `internal_headers`; the shared rules are `rules = "house"`; and the generated header stays a generate step (no schema change). Still not expressible: two sources with exceptions inside a package with `exceptions = false`, since `exceptions` is per package and format 1 has no per-source option (section 5); and the kernels compiled twice with different definitions, since `duplicate-path` (3.14, P1 step 4) refuses one source listed in two targets. Some of these may be steps or targets already; how STXlib meets the rest is not ruled and was not worked out here.
 4. **The dialect of `mir-program`.** 3.1 says `mir-program` sources compile with MANIFEST.md 3.3's dialect words. FOUNDATION.md's rule 3 withdraws the narrow dialect: MIR is C++20 under STXlib's rules, built `-fno-exceptions` as shape B. The words are engine policy and belong to `mir/boot/MANIFEST.md`, which must be restated; nothing in format 1 changes.
 5. **Stage 0's part of STXlib.** Checked against `studies/mir-on-stxlib.md` section 5.2: its subset already holds `stxlib_state` and `stxlib_boundary` whole (so `files`, `text` and `error`), `json/{allocating, document, number, tape_reader, writer}`, `hash`, `hash_map`, `ordered_map`, `frozen_map` and `numeric_text`; `inline_vector.hpp` and `ascii.hpp` are header-only. What stage 0 must add is the surface reader's source (S1) and BLAKE3 once it lands. Settled, except that the list moves with S1's file names.
 6. **Seedbuild and packages.** Seedbuild reads every kind with the one reader, but how much of the package engine (conventions over trees, layer 3 for packages) it needs in order to read STXlib's manifest is not settled; dependencies and the lock it needs not at all, since STXlib has none in stage 0.
@@ -1705,3 +1800,14 @@ The grammar (1.2, 1.3), the bounds, the error classes and their order (1.5, 3.14
 8. **The examples.** Every canonical document of section 7 is hand-derived and every identity uncomputed until the reader exists.
 9. **The distillate's schema.** 3.11 lists what a distillate holds, and its reader now refuses unknown and missing members and wrong types (`distillate-invalid`), but its key tables are not written in this specification, as the draft did not write them. They belong here before MIR.Build exports anything.
 10. **J3 or a computed column.** The byte column is the byte offset less the offset of its line's start, plus one, which MIR could compute from the text it holds. J3 asks STXlib to carry it in `JsonPosition` so that every STXlib reader reports positions one way; if STXlib's integrator refuses J3 for the size it adds to every `JsonFailure`, MIR's finding record computes the column and nothing else changes.
+11. **The members of `system_headers` other than `place`.** The ruling names only `place`. A directory has to be stated, because "the path below that directory" is otherwise ambiguous (a single entry `a/b/c.h` could be below `a` or `a/b`); this specification writes it as the member `directory`, and the entries as `files` (the name `install` gives its entries), provisionally. Also written without a ruling, following `headers` and `install.files`: `files` must be non-empty (`bad-value`), its entries take `headers`' extensions, and an entry is "under" its directory as 3.9 defines it. The names and these three points need a ruling.
+12. **`system_headers` on one line.** The key's value is an inline table inside a `[[target]]`, and 1.2 keeps an inline table, arrays inside it included, on one physical line of at most 4,096 bytes. A long list, such as the later C runtime and Windows API headers, fits only as one `tree` entry for the directory. Whether that suffices is not ruled.
+13. **Several system directories at one place.** When a closure holds two or more libraries with `system_headers` at the same `place`, their order among themselves is not ruled, and neither is a collision between their include names (two libraries supplying `math.h` at `first`), nor between a system header's include name and a public or internal one. No check is written for these.
+14. **Internal headers against other packages and the order of the include view.** The reader checks an internal header's include name against the public headers of its own package only (3.14, P1 step 3), the only ones it can see. Whether a collision with a public header of another package in the closure is refused (in layer 3) or settled by an order of the include view between internal and public headers is not ruled.
+15. **Generated headers against internal headers.** With no schema change for generated headers, `include-name-collision` still compares a generated header's include name with declared public headers. Whether it is also compared with internal headers' include names (`<package>/...` below `src/` can equal `<package>/<output>`) is not ruled.
+16. **A tree in both `sources` and `internal_headers`.** 3.6's tree rule excludes files beneath another tree that lies inside a tree, and files a path entry names. A tree written in both lists with the same directory (for example `src`, which is also the conventional `sources` of a library named after its package) is not inside the other, so its headers would be both the target's private includes and the package's internal headers. Whether that is refused, or which takes them, is not ruled.
+17. **The installed place of system headers.** Other repositories' compiles see an exported library's system headers (3.8), so the distillate carries the staged directory and its place (3.11), but where the directory goes in the installed layout is not ruled. It joins item 9's unwritten distillate schema.
+18. **`empty-target` and header-only libraries.** Layer 3's `empty-target` (3.13) counts sources and headers. Whether a library holding only `internal_headers` or only `system_headers` is empty is not ruled.
+19. **Fragments and the new keys.** A fragment may add `library` targets, checked against the package schema (6.2), so as written such a library may carry `system_headers`, which reach every package's compiles, and `internal_headers`. Whether a fragment may do so, given that 6.2 confines a fragment's effects to named places, is not ruled.
+20. **How a `mir-program` closure holds STXlib.** 3.12 forbids the four keys because MIR's programs inherit by module. In format 1 as written, a `mir-program` qualifier names only another program (3.1), so the route by which a program's closure holds the STXlib library that declares `system_headers` is not stated here; it belongs with item 4's restatement of `mir/boot/MANIFEST.md`.
+21. **The house rules' words and slots.** The words `rules = "house"` and `exceptions = false` select are engine policy and are not written in this specification: the house warning set itself, which targets require the frame pointer, and how the house rules combine with the profile's `opt`, `debug` and `instrument`. Their place is MIR.Driver's policy (and `mir/boot/MANIFEST.md` for the seed). How the two slots are named and numbered in MIR.Base (beside a project feature's `<package>.<feature>`, base.md 3.1) is also not ruled.
