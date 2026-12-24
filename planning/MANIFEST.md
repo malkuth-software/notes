@@ -13,6 +13,7 @@ Status: final specification for the Coordinator, 2026-12-24, on the foundation o
 - The owner on the format: "We have a JSON and XML reader already. I'm going for JSON for now because its easier to configure, but ironically, XML is harder to mess up." The Coordinator took this as a requirement of strictness: one canonical form, every key checked against the schema, an unknown key or a wrong type refused with an error, nothing half-read.
 - The Coordinator's statement of the new bootstrap: the seed builder is written on STXlib, and stage 0 is a pinned list of seed-compiler commands that builds the needed part of STXlib and the seed builder, so there is exactly one reader, used by the seed builder, by MIR.Build and by every tool.
 - Read for this revision: `planning/FOUNDATION.md` in full; `studies/mir-on-stxlib.md` sections 1.6, 3 and 4; in STXlib (`~/Developer/work/windows-stx/stxlib`), `include/stxlib/json.hpp`, `json_tape.hpp`, `error.hpp`, `result.hpp`, the heads of `text.hpp`, `search.hpp`, `frozen_map.hpp`, `ordered_map.hpp` and `settings.hpp`, and the head of `src/algorithms/json/DESIGN.md`. Not read: the JSON reader's and writer's sources (`src/algorithms/json/*.cpp`). Statements about STXlib's behaviour below come from its headers alone.
+- Read for the check of this revision: the same headers, and `hash_map.hpp`, `ordered_map.hpp`, `frozen_map.hpp`, `inline_vector.hpp`, `ascii.hpp`, `files.hpp` (`read_file`, `write_file`), `numeric_text.hpp` and `path.hpp`, so that every STXlib name used below was found as named; and, in `src/algorithms/json/tape_reader.cpp`, the value loop's depth check, which counts every value, scalars included (2.7).
 
 ## 0. Shape
 
@@ -184,7 +185,7 @@ The bounds of the first table are the surface reader's limits (section 10.2), gi
 | `code()` | the position's byte offset, 0 for a failure at 0:0 |
 | `message()` | the class name, for example `duplicate-key` |
 
-The record holds no file name and no keypath, because an `ErrorRecord` holds no pointer into other storage; MIR's finding record carries them, and renders the line above. A failure that belongs to no input (STXlib's `out_of_memory`, or a defect such as `internal` or `misuse`) is not a class of this specification: it passes through as STXlib's own record (`out_of_memory`, `internal_failure`), and the manifest has no meaning until it is read again.
+The record holds no file name and no keypath, because an `ErrorRecord` holds no pointer into other storage; MIR's finding record carries them, and renders the line above. A failure that belongs to no input is not a class of this specification. MIR makes its record itself, with the operation above: `out_of_memory` for an allocation refused (STXlib's `out_of_memory`, or an index's `refused` insertion), and `internal_failure` for a defect (STXlib's `internal`, `misuse`, `block_too_small` or `invalid_limits`, which fixed limits and STXlib-sized blocks rule out). `json_failure_record` is not used for these, because it gives `invalid_argument` for every error that is not a limit or `out_of_memory`. No document is given, and the manifest has no meaning until it is read again.
 
 **One error.** The reader reports exactly one error: the first one detected. Detection follows this order, and every error has a fixed detection point (the table below). The error is therefore a property of this specification, not of the code that implements it, and the conformance corpus (section 10.4) fixes it.
 
@@ -340,7 +341,14 @@ Normalization runs only after every check of section 3.14 has passed, so no inse
 
 **Defaults belong to the format.** The table of defaults and conventions is part of format 1. Changing any default, or adding a key with a default, is format 2. A manifest's identity therefore moves only when its author changes its `format` line, which is a deliberate act.
 
-**Output bound.** For every kind, normalization refuses canonical bytes past 16 MiB with `canonical-too-large`: the writer's byte limit is met, it fails with `limit_exceeded`, and the reader reports the class at 1:1 with an empty keypath. The writer's string grows through STXlib's allocator, so no output buffer is sized in advance.
+**Output bound.** For every kind, normalization refuses canonical bytes past 16 MiB with `canonical-too-large`: the writer's byte limit is met, it fails with `limit_exceeded`, and the reader reports the class at 1:1 in the syntax form of the message, with no keypath. The writer's string grows through STXlib's allocator, so no output buffer is sized in advance. A writer failure other than the byte limit (`out_of_memory`, or `invalid_argument` from the canonical mode's key order, which only a defect of the normalizer can cause) is no class of this specification and is reported as 1.5's "Record form" states for failures that belong to no input.
+
+For a `mir-program` manifest of n bytes declaring T targets, the canonical document is at most 4n + 128(T + 1) bytes, so `canonical-too-large` never applies to one:
+- each written node's canonical form is at most four times its source bytes, separators included (the worst case is `"a"` becoming `{"path":"a"}`);
+- each target gains at most 128 bytes of filled empty lists;
+- the root gains at most 128 bytes.
+
+This is a property of the format, checked by the corpus, not the size of a buffer.
 
 ### 2.6 Identities, and which consumer keys on which
 
@@ -361,22 +369,27 @@ Lock files, fragments and export distillates are read by one strict parser. It a
 - keys strictly increasing;
 - only the two escapes;
 - the integer range;
-- depth 8;
+- depth 8, counted as 1.3's rule 3 counts it (containers only);
 - input ending at the final closing byte.
 
 Anything else is `not-canonical` at its byte offset. A document is one line, so a position is written `<name>:1:<offset + 1>`. The parser checks syntax only. Each consumer applies its own schema to what it reads, and every consumer's schema refuses unknown and missing members through the member-set check (request M1), as the manifest schema does.
 
 **How it is built.** The parser is STXlib's JSON reader followed by MIR's canonical-form check, in this order; the first failure is the one reported:
 
-1. **Read.** `JsonDocument::read` with `JsonLimits` of input 16,777,216 bytes, depth 8, values 262,144, members 65,536, string bytes 4,096 and number bytes 16, and `JsonOptions` of duplicates refused and `refuse_nul`. A `JsonFailure` is `not-canonical` at its position's byte offset. STXlib's reader already refuses a byte order mark, ill-formed UTF-8, lone surrogates, raw control bytes, a repeated name and content after the value, and bounds the depth; none of that is requested.
-2. **Value model.** A walk of the tape in document order. The first of these is `not-canonical` at the offending value's or name's byte offset (request J2):
+1. **Read.** `JsonDocument::read` with `JsonLimits` of input 16,777,216 bytes, depth 9, values 1,048,576, members 65,536, string bytes 4,096 and number bytes 16, and `JsonOptions` of duplicates refused and `refuse_nul`. A `JsonFailure` that belongs to an input is `not-canonical` at its position's byte offset; `out_of_memory`, `invalid_limits`, `block_too_small`, `misuse` and `internal` are reported as 1.5's "Record form" states. STXlib's reader already refuses a byte order mark, ill-formed UTF-8, lone surrogates, raw control bytes, a repeated name and content after the value, and bounds the depth; none of that is requested.
+   - The depth is 9, not 8, because `JsonLimits::depth` counts every value, a scalar inside a container one deeper than the container (`json_tape.hpp`; the value loop of `tape_reader.cpp` checks it before each value), while the depth of 1.3's rule 3 counts containers only. Depth 9 admits every scalar of a container at depth 8; a container at depth 9 is refused in step 2.
+   - Values are the JSON reader's default, 1,048,576, not the manifest's 262,144: that bound counts a manifest's text, and normalization adds values to it. Each consumer's schema bounds its own document's counts.
+2. **Value model.** A walk of the tape in document order, with an STXlib `InlineVector` of at most 9 open containers as its stack. The first of these is `not-canonical` at the offending value's or name's byte offset (request J2):
+   - a root that is not an object (2.3: `json = object`);
+   - an array or object at depth 9;
    - a `null`;
    - a number that `unsigned_integer` does not read, or that is above 9,007,199,254,740,991;
    - a string or name whose decoded text holds a byte below 0x20 or 0x7F;
+   - a member name holding a byte above 0x7F (2.1: keys are ASCII, which is what makes bytewise order RFC 8785's order);
    - a member name not bytewise greater than the previous member name of its object.
 3. **Form.** The document is written again by `JsonWriter::copy` in canonical mode (request W1). The bytes must equal the input. Otherwise the error is `not-canonical` at the offset of the first byte at which they differ, or at the shorter one's length.
 
-The second step makes the third exact: once the values are in the model of 2.1 and the members are in order, the canonical bytes of the value read are unique, so a difference is whitespace or an escape the form does not use (JSON's grammar already refuses leading zeros, and step 2 refuses every other number spelling). The integer range is MIR's check over `unsigned_integer`, not a request of STXlib.
+No consumer sees the document until all three steps have passed. The second step makes the third exact: once the values are in the model of 2.1 and the members are in order, the canonical bytes of the value read are unique, so a difference is whitespace or an escape the form does not use (JSON's grammar already refuses leading zeros, and step 2 refuses every other number spelling). The integer range is MIR's check over `unsigned_integer`, not a request of STXlib.
 
 ## 3. Schema
 
@@ -745,7 +758,7 @@ In a package, `tool = "@epochs"` is `bad-value`.
 - the archive or image of every exported library, and of every library in its link closure, goes to `lib/`. On Windows a `.dll` goes to `bin/` and its import library to `lib/`;
 - public headers go to `include/` at their include names;
 - exported tools, and executables with `install = true`, go to `bin/`;
-- the export distillate goes to `lib/mir/<package>.json`. It is canonical JSON written by MIR.Build: each exported target, with its usage requirements (include names, public defines, link texts and words, system libraries), its product paths and the package's feature values. Another repository's MIR.Build reads it with the strict parser. It replaces CMake package configs and GUI.Forms's test-cache description.
+- the export distillate goes to `lib/mir/<package>.json`. It is canonical JSON written by MIR.Build: each exported target, with its usage requirements (include names, public defines, link texts and words, system libraries), its product paths and the package's feature values. Another repository's MIR.Build reads it with the strict parser and then checks every object of it against the distillate's schema through the member-set check (request M1), refusing an unknown or missing member or a wrong type as `distillate-invalid` before using any of it. It replaces CMake package configs and GUI.Forms's test-cache description.
 
 **`[[install]]`** places further files. Each rule is applied in order:
 
@@ -829,14 +842,13 @@ The first error wins. Its position is the first byte of the offending key or val
 
 **P0, local checks.** P0 walks the plain tree with an explicit stack: an STXlib `InlineVector` of at most 8 frames, since the tree's depth is bounded by 8, so nothing recurses (FOUNDATION.md, rule 3).
 
-C1 and C5 are answered by STXlib's member-set check (request M1). For each table, the schema layer gives the check the table's admitted names (every key of format 1 for that table and kind, each marked with the kinds that admit it) and its required names. The check answers, for each member in document order, the index of its name in the set or that it is unknown, and the required names that are absent, without reporting either; the schema layer then reports them in the order below. So the order of C1 to C7 is kept exactly, and every key of every table is checked against the schema.
-
+C1 and C5 are answered by STXlib's member-set check (request M1). For each table, the schema layer gives the check the table's admitted names (every key of format 1 for that table and kind, each marked with the kinds that admit it) and its required names. The check answers, for each member in document order, the index of its name in the set or that it is unknown, and the required names that are absent, without reporting either; the schema layer then reports them in the order below. The schema's key tables are in bytewise order, so the absent required names come in the order C5 reports them. So the order of C1 to C7 is kept exactly, and every key of every table, the root's sections included, is checked against the schema.
 
 | Step | Where | Check, in order |
 |---|---|---|
 | 0.1 | root | Neither `package` nor `workspace`: `missing-key` (`package`, 1:1). Both: `conflicting-keys` at the later header |
 | 0.2 | `package.kind` | `wrong-type`; then `bad-value` |
-| 1 | root sections, in document order | `unknown-section`; `mir-program-forbids` |
+| 1 | root sections, in document order | `unknown-section`; `mir-program-forbids`; `wrong-type` at the header for a section written in the other header form (`[[package]]`, `[target]`), since 3.2 fixes each section's form |
 | 2 | in each table or inline table, its keys in document order, except that a target's `kind` is checked first (`missing-key` at the header when absent, then `wrong-type`, then `bad-value` or `mir-program-forbids`) | C1 to C4 for each key, then C5 to C7 for the table |
 | C1 | key | `unknown-key`, or `mir-program-forbids` |
 | C2 | value | `wrong-type`, including which entry forms a list admits at that place |
@@ -858,7 +870,7 @@ P1 runs only when P0 passes.
 | 4 | `duplicate-path` and `path-case-collision`: each literal path in `sources`, `headers`, `link` and `data`, compared with every earlier one under ASCII case folding, reported at the later one |
 | 5 | `canonical-too-large` |
 
-P1 finds names through an STXlib `HashTextIndex` per name space (targets, steps, outputs, features, dependencies and members, profiles), filled in array order, so that `duplicate-name` and `declared-later` fall out of the order of insertion. `path-case-collision` folds with STXlib's ASCII case mapping (`ascii.hpp`).
+P1 finds names through an STXlib `HashTextIndex` per name space (targets, steps, outputs, features, dependencies and members, profiles), filled in array order, so that `duplicate-name` and `declared-later` fall out of the order of insertion. `duplicate-path` and `path-case-collision` insert each literal path, and its fold by STXlib's `ascii_lower` (`ascii.hpp`), into a `HashTextIndex` of their own, so "every earlier one" is one lookup and not a scan.
 
 Features and targets of other packages are unknown to the reader. A dependency feature named in a profile, or a qualified reference to another package, is checked in layer 3.
 
@@ -905,16 +917,16 @@ Features and targets of other packages are unknown to the reader. A dependency f
 
 ### 3.15 Layer 3: engine checks
 
-These need the file system, other manifests or the request. They are found from the JSON after reading. They are reported all at once, as `<manifest>:<line>:<column>: <name>: <keypath>`, ordered by program number or package order and then position. Line and column come from the reader's side table. An error about a defaulted value is placed at its target's `[[target]]` header.
+These need the file system, other manifests or the request. They are found from the JSON after reading. They are reported all at once, as `<manifest>:<line>:<column>: <name>: <keypath>`, ordered by program number or package order and then position. Line and column come from the positions the plain tree records (1.6, request J2), which the read result keeps beside the canonical document for this purpose. An error about a defaulted value is placed at its target's `[[target]]` header.
 
 | Group | Names |
 |---|---|
 | MANIFEST.md's file-system checks, applied to written and conventional paths and trees | `manifest-missing` (now `mir/<program>/mir.toml`), `path-missing`, `path-not-regular`, `path-through-link` |
 | MANIFEST.md's program checks | `program-folder-mismatch`, `unknown-program`, `program-not-parent`, `parent-program-invalid`, `parents-missing` |
 | MANIFEST.md's graph checks | `cycle` (Kahn's algorithm, naming the remainder), `tool-depends-on-user`, `tool-not-host-buildable` |
-| Packages | `package-cycle`, `not-exported`, `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision` |
+| Packages | `package-cycle`, `not-exported`, `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision`, `distillate-invalid` (an export distillate that breaks its schema, 3.11) |
 | Fragments | `fragment-name-collision`, `fragment-invalid`, `wave-limit` |
-| Lock | `lock-missing`, `lock-stale`, `lock-seal`, `lock-mismatch`, `revision-conflict`, `lock-limit` |
+| Lock | `lock-missing`, `lock-invalid` (a lock that breaks section 4's schema), `lock-stale`, `lock-seal`, `lock-mismatch`, `revision-conflict`, `lock-limit` |
 | Build, as MANIFEST.md 4 | `unsupported-target`, `empty-for-target`, `compile-failed`, `outside-view`, `generate-failed`, `generate-output-missing`, `generate-output-extra`, `archive-failed`, `import-library-failed`, `link-failed`, `test-failed`, and the new `test-timeout` |
 
 ## 4. The lock: `mir-lock.json`
@@ -947,13 +959,14 @@ These need the file system, other manifests or the request. They are found from 
 3. Any other repository takes the revision recorded in its declaring dependency's own `mir-lock.json`, at the revision pinned for that dependency, so that an application builds with the stx that GUI.Forms was built and cached with. Two such pins that differ are `revision-conflict`. The message names both repositories that declare it, and the cure is a root declaration.
 4. Resolve a `branch` or `tag` with Git, unless the entry is already locked with an equal declaration and is not being updated.
 5. Fetch each needed manifest at its revision, read it, and record its identity. The manifest's own dependencies continue the walk.
-6. Write the lock to a temporary sibling and rename it into place.
+6. Write the lock through STXlib's `write_file` (`files.hpp`) with `Durability::durable`, which writes a temporary sibling, flushes it and renames it into place.
 
 **Reading.** Every build reads the lock with the strict parser and checks it in this order:
 1. `not-canonical`;
-2. the seal (`lock-seal`);
-3. `declared` against the current declarations, and every reached repository present with no entry extra (`lock-stale`);
-4. after each fetch by `rev`, the manifest identity (`lock-mismatch`).
+2. the schema (`lock-invalid: <keypath>`): through the member-set check (request M1), the root holds exactly `lock` and `seal`; `lock` exactly `declared`, `format` and `repositories`; each repository exactly `manifests`, `requested`, `rev` and `url`; `requested` exactly one of `branch`, `tag` and `rev`. Every value has the type and form the table above gives it (64 lower-case hex digits, a revision of 3.1, a normalized URL, `format` exactly 1, package names as 3.1's `name`), `repositories` is sorted by `url` with no repeat, and it holds at most 1,024 entries (`lock-limit`). Nothing of the lock is used before this passes;
+3. the seal (`lock-seal`);
+4. `declared` against the current declarations, and every reached repository present with no entry extra (`lock-stale`);
+5. after each fetch by `rev`, the manifest identity (`lock-mismatch`).
 
 A missing lock where dependencies exist is `lock-missing`. A build never resolves a revision itself, so the same tree and lock give the same packages on every host.
 
@@ -996,7 +1009,7 @@ A fragment is JSON in the syntax of 2.3, read by the strict parser:
 {"data":{"<target>":[<file entries>]},"format":1,"sources":{"<target>":[<file entries>]},"target":[<target elements>]}
 ```
 
-Every member except `format` is optional. A producer writes the plain form (shorthands admitted, defaults not filled), serialized with sorted keys and no whitespace. The consumer checks it against the package schema and normalizes it. A producer therefore needs only a sorted, compact JSON writer, not this specification's defaults.
+Every member except `format` is optional. A producer writes the plain form (shorthands admitted, defaults not filled), serialized with sorted keys and no whitespace. The consumer checks it against the package schema, in the order of 3.14 and through the member-set check (request M1), so a root member other than these four, an unknown key or a wrong type in it is `fragment-invalid`, and only then normalizes it; nothing of a fragment is used before its check passes. A producer therefore needs only a sorted, compact JSON writer, not this specification's defaults.
 
 | Rule | Statement |
 |---|---|
@@ -1484,14 +1497,14 @@ Where each part lives follows FOUNDATION.md's rule 2: a general facility is STXl
 
 | Part | Lives in | Uses from STXlib |
 |---|---|---|
-| Reading the file's bytes | the caller | `read_file` (`files.hpp`) |
+| Reading the file's bytes | the caller | `read_file` (`files.hpp`) with a limit of 1,048,576 bytes. Its refusal of a larger file (`limit_exceeded`, `too_long`, before anything is allocated) is reported as `too-large` at 0:0, the line the reader gives for bytes over its own input limit, so the class does not depend on who met the bound |
 | Syntax layer: bytes to the plain tree (1.2–1.6) | **STXlib**: the surface reader, a new facility beside `json.hpp` (request S1) | its own sources in `src/algorithms/json/`, `validate_utf8` (`text.hpp`), STXlib's allocator |
 | The plain tree | STXlib `JsonDocument` | positions (request J2, J3) |
 | Schema layer, P0 and P1 (3.14) | MIR.Boot's `manifest` module | the member-set check (request M1), `FrozenTextMap`, `HashTextIndex`, `InlineVector`, `ascii.hpp` |
-| Normalization N1 to N4 (2.5) | MIR.Boot's `manifest` module | `JsonWriter` in canonical mode (request W1), `FrozenTextMap`, `OrderedTextIndex` |
-| Identities (2.6) | MIR.Boot's `manifest` module | BLAKE3 (`hash.hpp`), already requested by FOUNDATION.md |
-| Canonical-JSON parser (2.7) | MIR.Boot's `manifest` module | `JsonDocument::read`, positions (J2), `JsonWriter::copy` in canonical mode (W1) |
-| Layer 3 (3.15) | the engine: seedbuild and MIR.Build | STXlib's files, hashing and containers |
+| Normalization N1 to N4 (2.5) | MIR.Boot's `manifest` module | `JsonWriter` in canonical mode (request W1), `FrozenTextMap`, `OrderedTextIndex`; N3 walks the vocabulary in its order and writes each value the set holds, found through a `HashTextIndex` of the set's values, so no sort is written |
+| Identities (2.6) | MIR.Boot's `manifest` module | BLAKE3 (`hash.hpp`), already requested by FOUNDATION.md; the 64 hex digits through `format_unsigned` (`numeric_text.hpp`, lower-case hexadecimal, two digits a byte) |
+| Canonical-JSON parser (2.7) | MIR.Boot's `manifest` module | `JsonDocument::read`, positions (J2), `InlineVector`, `JsonWriter::copy` in canonical mode (W1); each consumer's schema through the member-set check (M1) |
+| Layer 3 (3.15) | the engine: seedbuild and MIR.Build | STXlib's `Path` (made from each manifest path, which 3.1 already holds to a stricter rule), files and listings, `write_file` for the lock, child processes for generate steps and Git (FOUNDATION.md's R8), hashing and containers |
 
 The schema and normalization are MIR's because nothing like them belongs in STXlib: they are format 1 of MIR's build description, and STXlib is "the interfacing library between GUI.Forms and everything outside it … It is not a standard library" (STXlib's `AGENTS.md`, as `studies/mir-on-stxlib.md` section 3 quotes it). The surface reader is STXlib's because it is not about builds: it reads a text people write into the JSON document every STXlib consumer already reads, under bounds, with named refusals, as STXlib's JSON and XML readers do.
 
@@ -1503,11 +1516,13 @@ Each is a behaviour, stated as STXlib states its own: function objects, failures
 
 **S1. The surface reader** (`include/stxlib/json_toml.hpp`, beside `json.hpp`; sources in `src/algorithms/json/`, compiled into `stxlib::algorithms`). It reads a strict subset of TOML 1.0 into a `JsonDocument`:
 - The input is the grammar of 1.3 with the rules after it, the constructs of 1.2 and the bounds of 1.4's first table, and the tree is that of 1.6. Every input it accepts is a TOML 1.0 document with the same data.
-- It is one flat state machine with an explicit stack of at most `depth` frames, as `JsonTapeReader` is; nothing recurses. It reads in the same two forms as the JSON reader: over caller blocks (prepare, then read, the blocks sized from the input's size alone), and allocating through STXlib's allocator into a document that owns its blocks.
+- It is one flat state machine with an explicit stack of at most `depth` frames, as `JsonTapeReader` is; nothing recurses. Its depth counts containers as 1.3's rule 3 does: the root table is 1, each array, table or inline table one deeper, and a scalar adds none, so a container at depth 9 is `depth_exceeded`. This differs from `JsonLimits::depth`, which counts every value (2.7). It reads in the same two forms as the JSON reader: over caller blocks (prepare, then read, the blocks sized from the input's size alone), and allocating through STXlib's allocator into a document that owns its blocks.
 - Its limits are a `JsonTomlLimits` given by the caller: input bytes, line bytes, key bytes, string bytes, depth, elements of one array, keys of one table, values in the document. Each, exceeded, gives its own error.
-- A version line is an option: the caller names the key (`format`) and the numbers it accepts (`1`). With it, the first unit that is not blank or a comment must be `<key> = <integer>`, and it is the only key/value pair before the first header. A number not accepted fails `unsupported_version` at the integer, and the reader examines no later byte. STXlib's settings file opens the same way, with a versioned first line.
+- It has no option that widens or narrows its grammar: the limits and the version line are its only options. Floats, signs, dates, other escapes, quoted or dotted keys, literal or multi-line strings and multi-line inline tables are refused whoever calls it. A later format that needs a later grammar is a later request, so no caller of STXlib can grow the grammar MIR's format 1 names.
+- A version line is an option: the caller names the key (`format`) and the numbers it accepts (`1`). With it, the first unit that is not blank or a comment must be `<key> = <integer>`, and it is the only key/value pair before the first header. A number not accepted fails `unsupported_version` at the integer, and the reader examines no later byte. MIR always gives this option, with `format` and `1`. STXlib's settings file likewise opens with a versioned first line (`stxlib.settings 1`, `settings.hpp`).
 - It reports exactly one failure, a `JsonTomlFailure` of a `JsonTomlError` and a `JsonPosition`: the first in the detection order of 1.5 (the whole file; then each line in turn, its length, then its bytes, then its grammar; then the end of the file), at the detection and reporting points of 1.5's table. On failure the caller gets no document. Each error has a stable lower-case name (`json_toml_error_text`), and `json_toml_failure_record` makes an `ErrorRecord` of a failure as `json_failure_record` does: `limit_exceeded` for a limit, `unsupported` for `unsupported_version`, `invalid_argument` for the rest, the byte offset as the code and the error's name as the message.
 - Every value and member name of the document it gives carries its position (J2), placed as 1.6 states.
+- It builds the `JsonDocument` itself, as `JsonReader` does (the document's tape is private to STXlib), keeping the tape's invariants that `json_tape.hpp` and `json.hpp` state: one node per value and per member name, a member's name the node just before its value, every subtree contiguous in tree order, children linked in written order. Since several `[[k]]` headers interleaved with others make one array (1.6), the tape is laid out in tree order, not text order; how it gets there is STXlib's, within the input-size bound on its blocks.
 - Its tests are STXlib's: the syntax cases of the conformance corpus (10.4) handed in with it, and, if it gains vector kernels, the comparison of scalar and vector forms on every case, as the JSON reader's fuzz targets compare them.
 
 The errors, and the class of this specification each one is:
@@ -1556,7 +1571,7 @@ The errors, and the class of this specification each one is:
 **W1. Canonical writing** (`json.hpp`). A `JsonWriter` in canonical mode writes RFC 8785's form: no whitespace; strings escaping only `"` and `\` (and the control characters, as RFC 8785 does), with U+007F, U+2028, U+2029 and `/` written raw; integers in shortest decimal; and a key not bytewise greater than the previous key of its object refused as `invalid_argument`. `copy` honours the mode.
 
 **Already in STXlib, and not requested.** Read from the headers:
-- A depth limit: `JsonLimits::depth`, set to 8. This is the owner's offered option "not allow recursion", which exists.
+- No recursion, and a depth limit: the reader is one flat state machine ("Nothing recurses", `json_tape.hpp`), and `JsonLimits::depth` bounds nesting, set to 9 by 2.7 because it counts scalars too. These are the owner's offered option "not allow recursion", which exists. The surface reader's depth (S1) counts containers only, as 1.3 does.
 - Refusal of a repeated name: `JsonDuplicates::refuse`, the default.
 - Limits on input bytes, values, members, string bytes and number bytes, each with its own error.
 - Refusal of a byte order mark, ill-formed UTF-8, lone surrogates, raw control bytes and content after the value; `refuse_nul` for an escaped U+0000.
@@ -1574,7 +1589,7 @@ MIR.Boot's `manifest` module holds the schema of section 3 as constant key table
 There is one corpus, `mir/boot/manifest-conformance/`. It holds:
 - **valid manifests**, each with its expected canonical bytes and its manifest identity (2.6) in 64 lower-case hex digits;
 - **invalid manifests**, each with its expected error line (1.5) and the `ErrorKind` of its record;
-- **canonical documents**: valid locks, fragments and distillates, and invalid ones with their `not-canonical` position, covering each step of 2.7;
+- **canonical documents**: valid locks, fragments and distillates, and invalid ones with their `not-canonical` position, covering each step of 2.7, and with their `lock-invalid`, `fragment-invalid` or `distillate-invalid` line for an unknown or missing member or a wrong type;
 - **conversion cases**: a line-syntax manifest and the `mir.toml` section 9 writes from it, of which 7.1 is the first.
 
 It covers every error class, every detection point of 1.5, every row of the order in 3.14 and every step of 2.7.
@@ -1630,7 +1645,7 @@ It covers every error class, every detection point of 1.5, every row of the orde
 43. The path rule excludes bytes and names illegal on Windows: every valid manifest works on every system.
 44. Exactly one of `package` and `workspace` per manifest: one meaning per file.
 45. A step has at most one owner, and free steps feed data, exports, installs and later steps: header and source ownership is never ambiguous.
-46. *Removed.* The draft bounded the seed's output by 4n + 128(T + 1) bytes so that its emitter could write into a fixed buffer. The canonical writer's string grows through STXlib's allocator, and `canonical-too-large` at 16 MiB applies to every kind.
+46. *Changed.* The draft bounded the seed's output by 4n + 128(T + 1) bytes so that its emitter could write into a fixed buffer. There is no fixed buffer: the canonical writer's string grows through STXlib's allocator, and `canonical-too-large` at 16 MiB applies to every kind. The bound stays as a property of `mir-program` manifests (2.5): none of them can reach `canonical-too-large`.
 47. The TOML oracle checks the plain tree before normalization, on the NUC: a free and independent check of the syntax layer.
 48. The lock is named `mir-lock.json`: `mir.lock` is already a compiler lock.
 49. One reader, used by seedbuild, MIR.Build and every tool: seedbuild is written on STXlib, so nothing requires a smaller second reader, and one implementation cannot disagree with itself.
@@ -1641,6 +1656,8 @@ It covers every error class, every detection point of 1.5, every row of the orde
 54. A failure is a read result holding the document or the failure, never both, and converts to one STXlib `ErrorRecord` whose code is the byte offset and whose message is the class: STXlib's form, as `JsonReadResult` and `json_failure_record` give it.
 55. Columns count bytes, and STXlib's `JsonPosition` carries the byte column beside its scalar-value column (request J3): the manifest's positions stay byte-exact, as the byte-order-mark rule of 1.2 intends.
 56. No canonical bytes in any example are authoritative until the reader has produced them, and 7.1 shows the conversion only: MIR.Core's contents change with the foundation.
+57. Every canonical document a consumer reads, the lock, a fragment or a distillate, passes the strict parser and then its own schema through the member-set check before any of it is used (`lock-invalid`, `fragment-invalid`, `distillate-invalid`): the strictness asked of manifests holds for every document MIR reads, and a seal or digest proves only that bytes are unchanged, not that they mean anything.
+58. The canonical-JSON parser reads at `JsonLimits::depth` 9 and refuses a container at depth 9 itself: STXlib's depth counts scalars and format 1's counts containers, so neither 8 nor 9 alone is exact.
 
 ## 12. Changes from the draft
 
@@ -1649,7 +1666,7 @@ The grammar (1.2, 1.3), the bounds, the error classes and their order (1.5, 3.14
 **Removed, because each existed only to make a second reader small:**
 - The seed reader inside header-free `seedbuild.cpp`, its line budget of about 900 lines and its parts table (draft section 10).
 - Its capability refusal: step 0.3 of P0 and the class `unsupported-kind` (draft 3.14), and decision 18.
-- The output bound 4n + 128(T + 1) and the fixed output buffer it sized (draft 2.5), and decision 46.
+- The fixed output buffer that the bound 4n + 128(T + 1) sized (draft 2.5). The bound itself stays, as a property (2.5 and decision 46).
 - The fixed storage of 1.4: a node arena fixed by the value bound, a container stack as a fixed array of 8, duplicate keys found by a linear scan of at most 256 keys. The bounds themselves stay, as the surface reader's limits.
 - The two-reader conformance scheme: both readers reproducing every `mir-program` case and every case before the kind gate, and the seed answering `unsupported-kind` on the rest (draft section 10).
 - MIR.Build's reader as a second implementation "over MIR.Core's containers".
@@ -1665,7 +1682,16 @@ The grammar (1.2, 1.3), the bounds, the error classes and their order (1.5, 3.14
 - 3.14: C1 and C5 through STXlib's member-set check, keeping the order; P0's stack and P1's indices are STXlib's.
 - Section 7: no canonical bytes in an example are authoritative until the reader produces them; 7.1 is illustrative of the conversion only.
 - Section 10, rewritten: where each part lives, the requests of STXlib, what MIR keeps, and a corpus that the one reader reproduces.
-- Decisions 49 to 56, added.
+- Decisions 49 to 58, added.
+
+**Changed in the check of this revision, for strictness or because STXlib's headers show otherwise:**
+- 1.5: a failure that belongs to no input gets MIR's own record (`out_of_memory` or `internal_failure`), because `json_failure_record` would give `invalid_argument`.
+- 2.5: `canonical-too-large` is rendered without a keypath; the draft's bound 4n + 128(T + 1) for `mir-program` is kept as a property of the format, no longer as a buffer size.
+- 2.7: `JsonLimits::depth` is 9, with a container at depth 9 refused in the value-model step; values are the reader's default; the value-model step also refuses a root that is not an object and a non-ASCII member name; failures that belong to no input are not `not-canonical`.
+- 3.11, 4 and 6.2: the distillate, the lock and fragments are checked against their schemas through M1 before use, with the new classes `lock-invalid` and `distillate-invalid` (3.15); the lock is written through `write_file`.
+- 3.14: step 1 refuses a section in the wrong header form as `wrong-type`; the member-set check's names are in bytewise order; path collisions are found through a `HashTextIndex`.
+- 3.15: positions come from the plain tree's (J2).
+- 10.1 and 10.2: `read_file`'s refusal is `too-large`; hex digits through `format_unsigned`; N3 without a sort; S1's depth counts containers, S1 has no grammar option, and S1 builds the `JsonDocument` with its tape's invariants.
 
 ## 13. Open
 
@@ -1673,7 +1699,9 @@ The grammar (1.2, 1.3), the bounds, the error classes and their order (1.5, 3.14
 2. **The offset `not-canonical` names.** By 2.7 it is the first failure of three steps in turn, so a reader or value-model failure late in a document is reported before whitespace earlier in it. It is deterministic and the corpus fixes it. Naming the first departing byte in reading order instead would need a canonical-input mode in STXlib's JSON reader, which is not requested. Locks, fragments and distillates are written by MIR's own canonical writer, so a non-canonical one is a defect or a hand edit.
 3. **STXlib's own manifest.** STXlib is the first repository described in this format, and seedbuild writes stage 0's command list from it. `studies/mir-on-stxlib.md` section 6 lists what its build needs: mathematical kernels compiled twice on x86-64 with different definitions; STXlib's `math.h` first among system includes; two sources compiled with exceptions while the rest is `-fno-exceptions`; a header generated at configure time; and about eight probes as declared facts. Format 1 has no per-source options, no exception slot, no include order and no raw words (section 5), packages compile with exceptions (3.1), and `duplicate-path` (3.14, P1 step 4) refuses one source listed in two targets. Some of these are steps or targets already; the rest needs registered slots and keys, that is format 2 and a ruling, before seedbuild can describe STXlib. This was not worked out here.
 4. **The dialect of `mir-program`.** 3.1 says `mir-program` sources compile with MANIFEST.md 3.3's dialect words. FOUNDATION.md's rule 3 withdraws the narrow dialect: MIR is C++20 under STXlib's rules, built `-fno-exceptions` as shape B. The words are engine policy and belong to `mir/boot/MANIFEST.md`, which must be restated; nothing in format 1 changes.
-5. **Stage 0's part of STXlib.** The subset `studies/mir-on-stxlib.md` section 5.2 names must hold `src/algorithms/json/` with the surface reader, and BLAKE3 once it lands, since seedbuild reads manifests and computes identities. Not checked against section 5.2 here.
+5. **Stage 0's part of STXlib.** Checked against `studies/mir-on-stxlib.md` section 5.2: its subset already holds `stxlib_state` and `stxlib_boundary` whole (so `files`, `text` and `error`), `json/{allocating, document, number, tape_reader, writer}`, `hash`, `hash_map`, `ordered_map`, `frozen_map` and `numeric_text`; `inline_vector.hpp` and `ascii.hpp` are header-only. What stage 0 must add is the surface reader's source (S1) and BLAKE3 once it lands. Settled, except that the list moves with S1's file names.
 6. **Seedbuild and packages.** Seedbuild reads every kind with the one reader, but how much of the package engine (conventions over trees, layer 3 for packages) it needs in order to read STXlib's manifest is not settled; dependencies and the lock it needs not at all, since STXlib has none in stage 0.
 7. **Positions in the JSON reader.** J2 asks the JSON reader to record positions when asked. Whether that costs a side table per read or is an option is STXlib's choice; the canonical-JSON parser of 2.7 asks for them.
 8. **The examples.** Every canonical document of section 7 is hand-derived and every identity uncomputed until the reader exists.
+9. **The distillate's schema.** 3.11 lists what a distillate holds, and its reader now refuses unknown and missing members and wrong types (`distillate-invalid`), but its key tables are not written in this specification, as the draft did not write them. They belong here before MIR.Build exports anything.
+10. **J3 or a computed column.** The byte column is the byte offset less the offset of its line's start, plus one, which MIR could compute from the text it holds. J3 asks STXlib to carry it in `JsonPosition` so that every STXlib reader reports positions one way; if STXlib's integrator refuses J3 for the size it adds to every `JsonFailure`, MIR's finding record computes the column and nothing else changes.
