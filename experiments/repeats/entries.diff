@@ -1,0 +1,20 @@
+[ADT] DenseMap: reuse the entry count in findBucketForInsertion
+
+The count read for the load-factor test was read again after setUsed();
+grow() keeps the count. Use NewNumEntries.
+
+Against LLVM 23.1.7 (stx-analysis-01a2968f/secondsrc). See RESULTS.md for the measurement.
+
+--- a/llvm/include/llvm/ADT/DenseMap.h
++++ b/llvm/include/llvm/ADT/DenseMap.h
+@@ -715,7 +715,9 @@
+ 
+     // Only update the state after we've grown our bucket space appropriately
+     // so that when growing buckets we have self-consistent entry count.
+-    incrementNumEntries();
++    // Growing moves the entries without changing their count, so the count
++    // read above is still current.
++    setNumEntries(NewNumEntries);
+     return TheBucket;
+   }
+ 

@@ -1,0 +1,7 @@
+[
+  "lib/Support/CMakeFiles/LLVMSupport.dir/cmake_pch.hxx.pch",
+  "lib/IR/CMakeFiles/LLVMCore.dir/cmake_pch.hxx.pch",
+  "tools/clang/lib/AST/CMakeFiles/obj.clangAST.dir/cmake_pch.hxx.pch",
+  "lib/CodeGen/CMakeFiles/LLVMCodeGen.dir/cmake_pch.hxx.pch",
+  "tools/clang/lib/CodeGen/CMakeFiles/obj.clangCodeGen.dir/cmake_pch.hxx.pch"
+]

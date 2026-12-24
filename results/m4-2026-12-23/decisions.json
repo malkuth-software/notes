@@ -1,0 +1,366 @@
+{
+  "counts": {
+    "anchors": 788617,
+    "blocks": 4280487,
+    "bounded_calls": 6296,
+    "bounded_functions": 40922,
+    "branches": {
+      "blocks": 4280487,
+      "changed": 782377,
+      "constrained": 127868,
+      "ends": {
+        "call": 1174384,
+        "effect": 177669,
+        "handler": 0,
+        "join": 1311297,
+        "jump": 0,
+        "leaves": 54628,
+        "limit": 1,
+        "marker": 279086,
+        "opaque": 68829,
+        "ordered": 13621
+      },
+      "exits": 2571173,
+      "exits_earlier": 1174277,
+      "gate": {
+        "before": {
+          "lower": 15080596,
+          "upper": 17029486
+        },
+        "by_picker": 204335,
+        "committed": {
+          "lower": 13011782,
+          "upper": 14812688
+        },
+        "equal": 243734,
+        "improved": 782377,
+        "proposed": {
+          "lower": 12991957,
+          "upper": 14790991
+        },
+        "rejected": 15977,
+        "rejected_live": 0,
+        "rejected_lower": 15779,
+        "rejected_upper": 15461,
+        "relieved": 1284,
+        "restored": 0,
+        "restored_cost": {
+          "lower": 0,
+          "upper": 0
+        },
+        "same_order": 242367,
+        "single": {
+          "lower": 0,
+          "upper": 0
+        },
+        "singles": 0,
+        "unbounded": 0,
+        "windows": 1042088
+      },
+      "held_loads": 1124768,
+      "held_stores": 388774,
+      "memory": {
+        "cleared": 2022064,
+        "cleared_by_type": 662987,
+        "fence_call": 0,
+        "fence_effect": 0,
+        "fence_ordered": 0,
+        "fence_unsized": 0,
+        "kept_call": 0,
+        "kept_limit": 874,
+        "kept_may": 749628,
+        "kept_must": 252534
+      },
+      "passed_over": 610446,
+      "paths": 2443535,
+      "risen": 1919050,
+      "risen_loads": 277905,
+      "settled": 962303,
+      "sites": 11331834,
+      "sunk": 7930,
+      "weighted_x256": {
+        "before": {
+          "lower": 3708618999428,
+          "upper": 4151482784660
+        },
+        "committed": {
+          "lower": 3455382047113,
+          "upper": 3888859927779
+        },
+        "windows": 1042088
+      }
+    },
+    "cfg_cycles": 177500,
+    "cfg_depth": 3795,
+    "conditional_inputs": 7182041,
+    "conditions": 2314750,
+    "cyclic": 5273,
+    "decisions": 10280322,
+    "departures": 1074219,
+    "exhausted": 0,
+    "external_calls": 751463,
+    "functions": 265078,
+    "global_bodies": 203698,
+    "global_depth": 81,
+    "guided": 4249703,
+    "guided_decisions": 4686917,
+    "guided_regions": 2021832,
+    "ir": 27005580,
+    "issued": 18481874,
+    "local_depth": 26,
+    "machine": {
+      "abandoned_plans": 0,
+      "final": {
+        "lower": 18991578,
+        "upper": 21930092
+      },
+      "gate": {
+        "before": {
+          "lower": 19725139,
+          "upper": 22766801
+        },
+        "by_picker": 0,
+        "committed": {
+          "lower": 18991578,
+          "upper": 21930092
+        },
+        "equal": 3606745,
+        "improved": 425746,
+        "proposed": {
+          "lower": 18992046,
+          "upper": 21929547
+        },
+        "rejected": 10342,
+        "rejected_live": 1316,
+        "rejected_lower": 8509,
+        "rejected_upper": 8913,
+        "relieved": 3858,
+        "restored": 1265,
+        "restored_cost": {
+          "lower": 2290,
+          "upper": 2979
+        },
+        "same_order": 3590104,
+        "single": {
+          "lower": 0,
+          "upper": 0
+        },
+        "singles": 0,
+        "unbounded": 0,
+        "windows": 4042833
+      },
+      "strayed_broke_rule": 0,
+      "strayed_picks": 400522,
+      "strayed_regions": 227769
+    },
+    "machine_nodes": 18481874,
+    "machine_regions": 4337537,
+    "macro": {
+      "across_calls": 91855,
+      "capped": 0,
+      "changed": 149562,
+      "choices": 0,
+      "constrained": 35243,
+      "displaced": 1098920,
+      "gate": {
+        "before": {
+          "lower": 7886797,
+          "upper": 180079
+        },
+        "by_picker": 0,
+        "committed": {
+          "lower": 7462129,
+          "upper": 179341
+        },
+        "equal": 314504,
+        "improved": 149562,
+        "proposed": {
+          "lower": 7462129,
+          "upper": 179341
+        },
+        "rejected": 0,
+        "rejected_live": 0,
+        "rejected_lower": 0,
+        "rejected_upper": 0,
+        "relieved": 2380,
+        "restored": 1367,
+        "restored_cost": {
+          "lower": 3568,
+          "upper": 1
+        },
+        "same_order": 314308,
+        "single": {
+          "lower": 1113475,
+          "upper": 1196426
+        },
+        "singles": 194430,
+        "unbounded": 462533,
+        "windows": 464066
+      },
+      "groups": 2953452,
+      "memory": {
+        "cleared": 1168505,
+        "cleared_by_type": 52850,
+        "fence_call": 954314,
+        "fence_effect": 1193855,
+        "fence_ordered": 16113,
+        "fence_unsized": 0,
+        "kept_call": 1401278,
+        "kept_limit": 8046,
+        "kept_may": 125168,
+        "kept_must": 41933
+      },
+      "moved_calls": 65507,
+      "regions": 464066,
+      "sites": 3306947,
+      "weighted_x256": {
+        "before": {
+          "lower": 376266067670,
+          "upper": 1308191296129
+        },
+        "committed": {
+          "lower": 344268673107,
+          "upper": 1269680453889
+        },
+        "proposed": {
+          "lower": 344268673107,
+          "upper": 1269680335237
+        },
+        "windows": 464066
+      }
+    },
+    "modules": 2881,
+    "nested_calls": 448463,
+    "nested_expected": 3403181948294632723334,
+    "nested_static": 3347402917909764517278,
+    "open_demands": 3722281,
+    "open_signals": 2218497,
+    "reverse_context": 162932,
+    "scheduled": 179856,
+    "shaped_children": 400060,
+    "sink": {
+      "before": {
+        "lower": 4487,
+        "upper": 4594
+      },
+      "by_picker": 0,
+      "committed": {
+        "lower": 4124,
+        "upper": 4227
+      },
+      "equal": 0,
+      "improved": 542,
+      "proposed": {
+        "lower": 4163,
+        "upper": 4266
+      },
+      "rejected": 39,
+      "rejected_live": 10,
+      "rejected_lower": 39,
+      "rejected_upper": 39,
+      "relieved": 4,
+      "restored": 0,
+      "restored_cost": {
+        "lower": 0,
+        "upper": 0
+      },
+      "same_order": 0,
+      "single": {
+        "lower": 0,
+        "upper": 0
+      },
+      "singles": 0,
+      "unbounded": 0,
+      "windows": 581
+    },
+    "stable": 294704,
+    "stall": {
+      "across_calls": 0,
+      "capped": 0,
+      "changed": 703498,
+      "choices": 0,
+      "constrained": 99404,
+      "displaced": 4483531,
+      "gate": {
+        "before": {
+          "lower": 24186712,
+          "upper": 27583577
+        },
+        "by_picker": 0,
+        "committed": {
+          "lower": 22432327,
+          "upper": 25595382
+        },
+        "equal": 2716511,
+        "improved": 703498,
+        "proposed": {
+          "lower": 22432327,
+          "upper": 25595382
+        },
+        "rejected": 0,
+        "rejected_live": 0,
+        "rejected_lower": 0,
+        "rejected_upper": 0,
+        "relieved": 3111,
+        "restored": 1559,
+        "restored_cost": {
+          "lower": 4216,
+          "upper": 5655
+        },
+        "same_order": 2712870,
+        "single": {
+          "lower": 1490565,
+          "upper": 1673575
+        },
+        "singles": 934973,
+        "unbounded": 0,
+        "windows": 3420009
+      },
+      "groups": 17118314,
+      "memory": {
+        "cleared": 4435730,
+        "cleared_by_type": 542576,
+        "fence_call": 1742648,
+        "fence_effect": 1193855,
+        "fence_ordered": 16113,
+        "fence_unsized": 0,
+        "kept_call": 0,
+        "kept_limit": 26237,
+        "kept_may": 892743,
+        "kept_must": 314696
+      },
+      "moved_calls": 0,
+      "regions": 3420009,
+      "sites": 17118314,
+      "weighted_x256": {
+        "before": {
+          "lower": 7840889027378,
+          "upper": 8603191535328
+        },
+        "committed": {
+          "lower": 6932029937435,
+          "upper": 7654815575781
+        },
+        "proposed": {
+          "lower": 6932029937435,
+          "upper": 7654815575781
+        },
+        "windows": 3420009
+      }
+    },
+    "sunk": 563,
+    "sunk_blocks": 542,
+    "unknown_calls": 544811
+  },
+  "coverage": {
+    "records": 2881,
+    "with_all_levels": 2047,
+    "with_functions": 2862,
+    "with_machine_picks": 2854,
+    "with_macro_moves": 2052,
+    "with_nested_calls": 2767,
+    "with_reshaped_child": 2510,
+    "with_sinking": 79,
+    "with_stall_moves": 2703
+  }
+}

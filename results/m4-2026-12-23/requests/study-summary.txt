@@ -1,0 +1,59 @@
+loads 56314  weight 1100779.4 visits-per-entry summed
+
+origin       loads   share  weighted share
+computed     27510  48.9%   4.8%
+carried       9014  16.0%  36.9%
+enclosed     19790  35.1%  58.3%
+
+structural lead (birth to load), weighted share of all loads
+origin           0       1     2-3     4-7    8-15   16-31   32-63  64-127 128-255    256+
+computed      1.1%    0.2%    0.7%    0.9%    1.0%    0.6%    0.2%    0.1%    0.0%    0.0%
+carried       0.3%    0.5%    0.5%    5.7%    8.1%    8.9%   10.3%    2.7%    0.0%    0.0%
+enclosed     51.0%    1.5%    5.8%    0.0%    0.0%    0.0%    0.0%    0.0%    0.0%    0.0%
+
+legal lead (earliest legal place to load), weighted share of all loads
+origin           0       1     2-3     4-7    8-15   16-31   32-63  64-127 128-255    256+
+computed      3.1%    0.6%    0.6%    0.4%    0.1%    0.0%    0.0%    0.0%    0.0%    0.0%
+carried      19.3%    1.7%    1.4%    2.0%    3.0%    2.9%    5.3%    1.3%    0.0%    0.0%
+enclosed     53.5%    0.8%    4.0%    0.0%    0.0%    0.0%    0.0%    0.0%    0.0%    0.0%
+
+computed+carried with structural lead >=4:  38.4% weighted, 31474 loads
+computed+carried with legal lead >=4:  15.0% weighted
+legal lead that crosses a block or a call (lasting):   9.3% weighted, 486 loads; of these lead>=4:   9.3%
+
+lasting legal lead by octave (weighted share of all loads):
+       0       1     2-3     4-7    8-15   16-31   32-63  64-127 128-255    256+
+    0.0%    0.0%    0.0%    0.0%    1.4%    1.3%    5.3%    1.3%    0.0%    0.0%
+
+where the legal walk stopped (computed+carried): loads, weighted share, weighted lead lost (instructions x visits per entry)
+  store         1871  16.7%  lost  5271686.7 ( 83.2%)
+  unequal      17882   4.0%  lost   456450.9 (  7.2%)
+  call         10181   2.9%  lost   350623.1 (  5.5%)
+  loop          1711   1.9%  lost   142829.2 (  2.3%)
+  registers      877   1.4%  lost   102844.3 (  1.6%)
+  cache          409   0.0%  lost     5026.4 (  0.1%)
+  wide            40   0.0%  lost     2292.1 (  0.0%)
+  unsafe          42   0.0%  lost      628.4 (  0.0%)
+  entry         2735   0.2%  lost        0.0 (  0.0%)
+  birth          776  14.6%  lost        0.0 (  0.0%)
+
+structural stops: {'birth': 34243, 'loop': 6439, 'entry': 15624, 'length': 8}
+between birth and load (all loads): calls 60895 cleared by AA 9555 ( 15.7%); stores 97860 cleared 88216 ( 90.1%); branches 137278, of them not control-equivalent 120766 ( 88.0%)
+
+weight concentration: top 1% of loads hold  92.2%, top 10%  98.3%
+unweighted (each load once):
+  computed   lead>=4  40.5%  legal>=4   4.5%  lasting   0.7%
+  carried    lead>=4  15.4%  legal>=4   1.4%  lasting   0.2%
+  enclosed   lead>=4   0.0%  legal>=4   0.0%  lasting   0.0%
+
+unweighted lead lost by legal stop (computed+carried), instructions:
+  unequal      517962 ( 51.7%)
+  call         384037 ( 38.4%)
+  store         34480 (  3.4%)
+  registers     26630 (  2.7%)
+  loop          19071 (  1.9%)
+  cache         14831 (  1.5%)
+  wide           2502 (  0.2%)
+  unsafe         1444 (  0.1%)
+  entry             0 (  0.0%)
+  birth             0 (  0.0%)

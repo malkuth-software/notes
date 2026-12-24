@@ -1,0 +1,28 @@
+new shaper, no switch, against stock clang: 12 of 12 identical
+d by the new shaper against d by the base shaper: 12 of 12 identical
+d+on, two runs: 12 of 12 identical
+d+on against d+on with the verifier: 12 of 12 identical
+d against d with the register report: 12 of 12 identical
+d+on against d+on with table and register report: 12 of 12 identical
+d+on against the sanitized shaper with the verifier: 12 of 12 identical
+d+on against d: objects that differ: 12 of 12
+d: instructions 332358, of them nops 1250
+on1: instructions 332436, of them nops 1305
+static instructions (__text/4): d 331450  d+on 331528  change +0.024%
+   Basic_Diagnostic: 9478 -> 9493 (+15)
+   CodeGen_CGExpr: 44456 -> 44504 (+48)
+   CodeGen_MachineScheduler: 20766 -> 20767 (+1)
+   IR_Verifier: 60977 -> 61009 (+32)
+   Lex_Lexer: 16048 -> 16063 (+15)
+   Parse_ParseExpr: 18939 -> 18922 (-17)
+   Sema_SemaStmt: 46857 -> 46841 (-16)
+  copies    d      37494  d+on      37495  +1
+  spills    d        879  d+on        879  +0
+  reloads   d       1608  d+on       1607  -1
+  fspills   d          0  d+on          0  +0
+  freloads  d          1  d+on          1  +0
+  wcopies   d   62690345  d+on   62690748  +403
+  wspills   d     604487  d+on     604487  +0
+  wreloads  d    2217776  d+on    2217776  +0
+requests: {'loads': 56314, 'moved': 402, 'moved_blocks': 402, 'moved_calls': 0, 'moved_carried': 293, 'moved_lead': 2728, 'speculated': 0, 'local': 19686, 'lasting': 402, 'unknown_lives': 0}
+legal stops (all loads): {'birth': 16238, 'entry': 2727, 'loop': 1702, 'length': 0, 'unequal': 21203, 'handler': 0, 'store': 1924, 'call': 10694, 'unsafe': 43, 'ordered': 0, 'wide': 41, 'cache': 439, 'registers': 1303}

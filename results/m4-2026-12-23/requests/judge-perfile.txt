@@ -1,0 +1,12 @@
+AST/Decl.cpp                   ins  +0.068%  cyc  +0.080%  ins 14294349205
+Analysis/ValueTracking.cpp     ins  +0.011%  cyc  +0.035%  ins 23615958881
+Basic/Diagnostic.cpp           ins  +0.003%  cyc  +0.284%  ins 7157691634
+CodeGen/CGExpr.cpp             ins  +0.030%  cyc  -0.083%  ins 25002254099
+CodeGen/MachineScheduler.cpp   ins  +0.040%  cyc  -0.049%  ins 12052366622
+IR/Verifier.cpp                ins  +0.008%  cyc  -0.094%  ins 29500583296
+Lex/Lexer.cpp                  ins  +0.041%  cyc  -0.284%  ins 10303958853
+Lex/PPExpressions.cpp          ins  +0.054%  cyc  -0.046%  ins 8186206522
+MC/MCAssembler.cpp             ins  -0.000%  cyc  -0.302%  ins 5079918582
+Parse/ParseExpr.cpp            ins  -0.028%  cyc  -0.568%  ins 27205262148
+Sema/SemaStmt.cpp              ins  +0.026%  cyc  -0.066%  ins 31893247389
+Support/APInt.cpp              ins  -0.020%  cyc  -0.176%  ins 8374691400

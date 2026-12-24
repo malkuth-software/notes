@@ -1,0 +1,9 @@
+built default
+built sinking
+built smallvector
+outputs identical across compilers: True
+stock        instructions +0.00%  cycles best +0.00%  median +0.00%
+twin         instructions -0.00%  cycles best -0.02%  median -0.01%
+default      instructions +0.18%  cycles best -0.10%  median +0.26%
+sinking      instructions -0.04%  cycles best -0.18%  median +0.10%
+smallvector  instructions -0.20%  cycles best -1.07%  median -0.66%

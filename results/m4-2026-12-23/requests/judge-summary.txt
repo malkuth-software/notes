@@ -1,0 +1,17 @@
+records 1440 clean 1440
+outputs identical across compilers: True
+compiler     against      ins%     se     cyc%     se rounds
+d            stock      -0.206  0.008   +0.165  0.060 12
+d-p16        stock      -0.235  0.010   +0.089  0.066 12
+d-p2064      stock      -0.208  0.009   +0.161  0.052 12
+d-rev        stock      -0.193  0.009   +0.148  0.075 12
+on           stock      -0.185  0.009   +0.050  0.080 12
+on-p16       stock      -0.219  0.011   +0.001  0.055 12
+on-p2064     stock      -0.201  0.009   -0.072  0.071 12
+on-rev       stock      -0.196  0.010   +0.018  0.076 12
+twin         stock      -0.022  0.011   -0.036  0.081 12
+on           d          +0.021  0.005   -0.115  0.069 12
+on-p16       d-p16      +0.016  0.010   -0.087  0.058 12
+on-p2064     d-p2064    +0.007  0.007   -0.233  0.058 12
+on-rev       d-rev      -0.003  0.008   -0.129  0.055 12
+mean over layouts: ins +0.010%  cyc -0.141%

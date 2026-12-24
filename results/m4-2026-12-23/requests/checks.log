@@ -1,0 +1,134 @@
+== stock clang, and the new shaper with no switch
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+== d by the base shaper (27bffd6) and by the new one without STX_REQUESTS
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+== d with STX_REQUESTS=on, twice, and with the machine verifier
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+== static counts: d and d+on with the register report and the request table
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+Lex/Lexer.cpp 0
+Lex/PPExpressions.cpp 0
+Basic/Diagnostic.cpp 0
+Parse/ParseExpr.cpp 0
+CodeGen/CGExpr.cpp 0
+Support/APInt.cpp 0
+Analysis/ValueTracking.cpp 0
+IR/Verifier.cpp 0
+CodeGen/MachineScheduler.cpp 0
+AST/Decl.cpp 0
+Sema/SemaStmt.cpp 0
+MC/MCAssembler.cpp 0
+== generated programs, plain and sanitized
+requests plain 23 rc 0
+requests plain 5 rc 0
+registers/programs plain rc 0
+registers/loops plain rc 0
+requests san 23 rc 0
+requests san 5 rc 0
+registers/programs san rc 0
+registers/loops san rc 0
+done

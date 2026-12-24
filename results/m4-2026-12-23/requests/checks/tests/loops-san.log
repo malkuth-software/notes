@@ -1,0 +1,8 @@
+own functions 40 handled 40 abandoned 0 evicted 1547 split 1072 spilled 1988
+loops functions 40 handled 40 abandoned 0 evicted 2670 split 714 spilled 2789 tiles 81 flattened 0 edges 15 entry_unsplit 0 pieces 2215 through 2231 edge_copies 9664 inside 0 left_lanes 0
+slide-loops functions 40 handled 40 abandoned 0 evicted 2601 split 712 spilled 2792 tiles 81 flattened 0 edges 15 entry_unsplit 0 pieces 2214 through 2231 edge_copies 9664 inside 0 left_lanes 0
+greedy prints what greedy prints
+own prints what greedy prints
+loops prints what greedy prints
+slide-greedy prints what greedy prints
+slide-loops prints what greedy prints

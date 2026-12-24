@@ -1,0 +1,92 @@
+{
+  "builds": {
+    "v1": {
+      "child_ticks": 0,
+      "command_digest": "f263b023ee878e843c8a94a15fe81c51077544be1b58e7bbbeaa1cb6e57275b2",
+      "commands": 4788,
+      "cycles": 10093931874181,
+      "driver_sha256": "ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c",
+      "elapsed_ns": 973917114958,
+      "ipc": 2.049771711811733,
+      "object_cycles": 10035792232421,
+      "object_jobs": 2881,
+      "object_retired": 20574688711027,
+      "pch_cycles": 58139641760,
+      "pch_jobs": 5,
+      "pch_retired": 115567305624,
+      "retired": 20690256016651,
+      "status": 0,
+      "utc": "2026-12-23T05:41:26+00:00"
+    },
+    "v2": {
+      "child_ticks": 0,
+      "command_digest": "f263b023ee878e843c8a94a15fe81c51077544be1b58e7bbbeaa1cb6e57275b2",
+      "commands": 4788,
+      "cycles": 10085367137951,
+      "driver_sha256": "19d02e1343fca772beb83359f8b62ce8cbae0c149ff19a43ce9e95746c639650",
+      "elapsed_ns": 973917157709,
+      "ipc": 2.05867393071059,
+      "object_cycles": 10028378043298,
+      "object_jobs": 2881,
+      "object_retired": 20646690837543,
+      "pch_cycles": 56989094653,
+      "pch_jobs": 5,
+      "pch_retired": 115791571002,
+      "retired": 20762482408545,
+      "status": 0,
+      "utc": "2026-12-23T05:41:26+00:00"
+    }
+  },
+  "changed": 5,
+  "changed_objects": 0,
+  "delta": {
+    "cycles": {
+      "pct": -0.08485034708731742,
+      "total": -8564736230
+    },
+    "elapsed_ns": {
+      "pct": 4.389593266651559e-06,
+      "total": 42751
+    },
+    "ipc": {
+      "pct": 0.4343029444478397,
+      "total": 0.008902218898857228
+    },
+    "object_cycles": {
+      "pct": -0.07387746728203526,
+      "total": -7414189123
+    },
+    "object_retired": {
+      "pct": 0.34995487672875303,
+      "total": 72002126516
+    },
+    "retired": {
+      "pct": 0.34908408980476313,
+      "total": 72226391894
+    }
+  },
+  "jobs_each": 4,
+  "launch_offset_ns": 1544791,
+  "outputs": 3563,
+  "principal": {
+    "clang-23": {
+      "v1": "ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c",
+      "v2": "ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c"
+    },
+    "llc": {
+      "v1": "acc90ee0d6b1d45cf16a5aebc1b56bb859aae4b7e8bf37a17dffc341daf4756c",
+      "v2": "acc90ee0d6b1d45cf16a5aebc1b56bb859aae4b7e8bf37a17dffc341daf4756c"
+    },
+    "lld": {
+      "v1": "b24d464602734023576bfde5e9c985f670f77746525363228732bb86e404b011",
+      "v2": "b24d464602734023576bfde5e9c985f670f77746525363228732bb86e404b011"
+    }
+  },
+  "start_utc": "2026-12-23T05:25:12+00:00",
+  "targets": [
+    "clang",
+    "llc",
+    "lld",
+    "clang-resource-headers"
+  ]
+}

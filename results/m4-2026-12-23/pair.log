@@ -1,0 +1,29 @@
+v1 ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c f263b023ee878e843c8a94a15fe81c51077544be1b58e7bbbeaa1cb6e57275b2
+v2 36221ac94e95b4801fe3e124e1956fd07c91c7b740448d5e59ae0386abe381f0 f263b023ee878e843c8a94a15fe81c51077544be1b58e7bbbeaa1cb6e57275b2
+2026-12-23T08:17:42+00:00 started both
+v1 {'elapsed_ns': 798561167208, 'status': 0, 'utc': '2026-12-23T08:31:01+00:00'}
+v2 {'elapsed_ns': 800918527417, 'status': 0, 'utc': '2026-12-23T08:31:03+00:00'}
+Traceback (most recent call last):
+  File "/Volumes/Storage/priroda/boot/analysis/bootstrap/tools/counts.py", line 78, in <module>
+    main(Path(sys.argv[1]).resolve())
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Volumes/Storage/priroda/boot/analysis/bootstrap/tools/counts.py", line 54, in main
+    data[key],targets[key],jobs[key]=get(root,key)
+                                     ~~~^^^^^^^^^^
+  File "/Volumes/Storage/priroda/boot/analysis/bootstrap/tools/counts.py", line 17, in get
+    stop=read(where/'stop.json')
+  File "/Volumes/Storage/priroda/boot/analysis/bootstrap/tools/counts.py", line 11, in read
+    return json.loads(path.read_bytes())
+                      ~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 976, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Volumes/Storage/priroda/boot/work/v1/stop.json'
+{'start_utc': '2026-12-23T08:17:42+00:00', 'launch_offset_ns': 1525333, 'jobs_each': 4, 'targets': ['clang', 'llc', 'lld', 'clang-resource-headers'], 'builds': {'v1': {'command_digest': 'f263b023ee878e843c8a94a15fe81c51077544be1b58e7bbbeaa1cb6e57275b2', 'commands': 4788, 'driver_sha256': 'ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c', 'elapsed_ns': 798561167208, 'status': 0, 'utc': '2026-12-23T08:31:01+00:00', 'object_jobs': 2881, 'object_retired': 20489695532098, 'object_cycles': 9532012464291, 'retired': 20604409668294, 'cycles': 9586833783904, 'child_ticks': 0, 'pch_jobs': 5, 'pch_retired': 114714136196, 'pch_cycles': 54821319613, 'ipc': 2.149240315701329}, 'v2': {'command_digest': 'f263b023ee878e843c8a94a15fe81c51077544be1b58e7bbbeaa1cb6e57275b2', 'commands': 4788, 'driver_sha256': '36221ac94e95b4801fe3e124e1956fd07c91c7b740448d5e59ae0386abe381f0', 'elapsed_ns': 800918527417, 'status': 0, 'utc': '2026-12-23T08:31:03+00:00', 'object_jobs': 2881, 'object_retired': 21361160328333, 'object_cycles': 9658455394271, 'retired': 21479961137340, 'cycles': 9713952004179, 'child_ticks': 0, 'pch_jobs': 5, 'pch_retired': 118800809007, 'pch_cycles': 55496609908, 'ipc': 2.211248431956344}}, 'delta': {'retired': {'total': 875551469046, 'pct': 4.249340229306808}, 'cycles': {'total': 127118220275, 'pct': 1.3259666657455593}, 'object_retired': {'total': 871464796235, 'pct': 4.2531856799424395}, 'object_cycles': {'total': 126442929980, 'pct': 1.3265082316423982}, 'elapsed_ns': {'total': 2357360209, 'pct': 0.295200957146724}, 'ipc': {'total': 0.06200811625501501, 'pct': 2.885117862437858}}, 'outputs': 3563, 'changed': 5, 'changed_objects': 0, 'principal': {'clang-23': {'v1': 'ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c', 'v2': 'ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c'}, 'llc': {'v1': 'acc90ee0d6b1d45cf16a5aebc1b56bb859aae4b7e8bf37a17dffc341daf4756c', 'v2': 'acc90ee0d6b1d45cf16a5aebc1b56bb859aae4b7e8bf37a17dffc341daf4756c'}, 'lld': {'v1': 'b24d464602734023576bfde5e9c985f670f77746525363228732bb86e404b011', 'v2': 'b24d464602734023576bfde5e9c985f670f77746525363228732bb86e404b011'}}}
+2026-12-23T08:31:08+00:00 round 2 driver faf134e002db61e2bf5d367e9262627aefc5e62cdbaaf044834086a8bdba188f clang version 23.1.7
+2026-12-23T08:31:22+00:00 ninja -C tree -j 4 clang llc lld clang-resource-headers database 06cde2393d5fc8c3e5f06b16e612a653aefc80b08f34e462c1b682394456b947
+complete 2 520.451452917 2881 {'clang-23': '36221ac94e95b4801fe3e124e1956fd07c91c7b740448d5e59ae0386abe381f0', 'llc': '25b8ce314aa096ab1a997123a43114ef66ddde82478361b1f1dc307e181e0106', 'lld': 'db2072bb3c598a2e437611b65c6b7d344ce4c17aa5aa07cbc97cedf4804ee437'}
+reshaping repeated identically:     3007 files

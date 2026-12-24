@@ -1,0 +1,20 @@
+[Sema] CompareImplicitConversionSequences: compute each kind rank once
+
+Against LLVM 23.1.7 (stx-analysis-01a2968f/secondsrc). See RESULTS.md for the measurement.
+
+--- a/clang/lib/Sema/SemaOverload.cpp
++++ b/clang/lib/Sema/SemaOverload.cpp
+@@ -4513,9 +4513,11 @@
+                ? ImplicitConversionSequence::Worse
+                : ImplicitConversionSequence::Better;
+ 
+-  if (ICS1.getKindRank() < ICS2.getKindRank())
++  const unsigned Rank1 = ICS1.getKindRank();
++  const unsigned Rank2 = ICS2.getKindRank();
++  if (Rank1 < Rank2)
+     return ImplicitConversionSequence::Better;
+-  if (ICS2.getKindRank() < ICS1.getKindRank())
++  if (Rank2 < Rank1)
+     return ImplicitConversionSequence::Worse;
+ 
+   // The following checks require both conversion sequences to be of

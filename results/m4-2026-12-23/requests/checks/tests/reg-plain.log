@@ -1,0 +1,12 @@
+own STX-REGISTERS functions 40 handled 40 left_assembly 0 left_class 0 left_size 0 abandoned 0 abandoned_added 0 abandoned_merged 0 taken 18543 preferred 391 merged 4 refused_value 426 refused_class 269 refused_lanes 0 evicted 1534 moved 181 split 1120 spilled 1920 recolored 0 carved 0 regions 0 overran 0
+own-distance STX-REGISTERS functions 40 handled 40 left_assembly 0 left_class 0 left_size 0 abandoned 0 abandoned_added 0 abandoned_merged 0 taken 17655 preferred 332 merged 4 refused_value 426 refused_class 269 refused_lanes 0 evicted 1104 moved 2 split 788 spilled 1594 recolored 0 carved 0 regions 0 overran 0
+slide-own STX-REGISTERS functions 40 handled 40 left_assembly 0 left_class 0 left_size 0 abandoned 0 abandoned_added 0 abandoned_merged 0 taken 18543 preferred 391 merged 4 refused_value 426 refused_class 269 refused_lanes 0 evicted 1533 moved 181 split 1120 spilled 1920 recolored 0 carved 0 regions 0 overran 0
+loops STX-REGISTERS functions 40 handled 40 left_assembly 0 left_class 0 left_size 0 abandoned 0 abandoned_added 0 abandoned_merged 0 taken 18577 preferred 1750 merged 4 refused_value 426 refused_class 269 refused_lanes 0 evicted 2854 moved 1741 split 932 spilled 2318 recolored 0 carved 0 regions 0 overran 0 left_lanes 0 tiles 42 flattened 0 edges 0 entry_unsplit 0 pieces 1709 through 471 edge_copies 3643 inside 0 held 2580 entry_needs 548 exit_needs 535 tile_spills 3460840 tile_reloads 6021200 memory 5 absorbed 14
+slide-loops STX-REGISTERS functions 40 handled 40 left_assembly 0 left_class 0 left_size 0 abandoned 0 abandoned_added 0 abandoned_merged 0 taken 18570 preferred 1762 merged 4 refused_value 426 refused_class 269 refused_lanes 0 evicted 2822 moved 1716 split 937 spilled 2308 recolored 0 carved 0 regions 0 overran 0 left_lanes 0 tiles 42 flattened 0 edges 0 entry_unsplit 0 pieces 1709 through 471 edge_copies 3643 inside 0 held 2584 entry_needs 547 exit_needs 535 tile_spills 3458280 tile_reloads 6026320 memory 5 absorbed 14
+greedy prints what greedy prints
+own prints what greedy prints
+own-distance prints what greedy prints
+slide-greedy prints what greedy prints
+slide-own prints what greedy prints
+loops prints what greedy prints
+slide-loops prints what greedy prints

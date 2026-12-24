@@ -1,0 +1,10 @@
+lock taken Wed Dec 23 11:59:03 CST 2026
+Wed Dec 23 11:59:03 CST 2026
+pushback exit 0 707s
+twin exit 0 714s
+Wed Dec 23 12:10:57 CST 2026
+compiles 2757 2757 objects 2754 2754 objects differing 0
+A instructions 19468334466401 cycles 9120653712789
+B instructions 19430730133942 cycles 9065326244342
+B/A-1 instructions -0.193% cycles -0.607%
+clang-23 identical

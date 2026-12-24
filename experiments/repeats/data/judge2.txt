@@ -1,0 +1,14 @@
+records 1920 clean 1920
+outputs identical across compilers: True {}
+12 files, 16 rounds complete for base
+compiler                   ins%     se     cyc%     se  fileMed n
+builtinid                -0.257  0.008   -0.244  0.048   -0.279 16
+identity-p2064           -0.003  0.012   -0.099  0.053   -0.021 16
+identity-rev             +0.003  0.007   +0.023  0.048   -0.003 16
+pushback                 -0.176  0.013   -0.584  0.051   -0.198 16
+stock                    +0.000  0.000   +0.000  0.000   +0.000 16
+survivors                -0.460  0.007   -0.661  0.046   -0.473 16
+survivors-p2064          -0.467  0.006   -0.838  0.051   -0.491 16
+survivors-rev            -0.452  0.009   -0.767  0.039   -0.471 16
+survivors4               -0.506  0.006   -0.846  0.046   -0.531 16
+twin                     +0.021  0.015   +0.053  0.057   -0.003 16

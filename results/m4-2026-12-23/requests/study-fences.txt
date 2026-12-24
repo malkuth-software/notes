@@ -1,0 +1,50 @@
+store: 83.2% of the blocked lead
+    69.6%    14 loads  Support_APInt: llvm::APIntOps::pow(llvm::APInt const&, long long)
+    11.2%    16 loads  Support_APInt: llvm::APInt::multiplicativeInverse() const
+     0.3%     6 loads  CodeGen_MachineScheduler: llvm::DenseMapBase<llvm::DenseMap<unsigned int, llvm::SmallVector<(anonymous namespace)::BaseMemOpClusterMutat
+     0.2%     2 loads  Sema_SemaStmt: llvm::DenseMapBase<llvm::DenseMap<clang::EnumDecl const*, llvm::SmallVector<llvm::APSInt, 3u>, llvm::DenseMapI
+unequal: 7.2% of the blocked lead
+     1.9%    14 loads  CodeGen_MachineScheduler: llvm::impl_detail::MachineSchedulerBase::scheduleRegions(llvm::ScheduleDAGInstrs&, bool)
+     0.8%     2 loads  Support_APInt: llvm::APIntOps::pow(llvm::APInt const&, long long)
+     0.5%    68 loads  CodeGen_CGExpr: clang::CodeGen::CodeGenFunction::FlattenAccessAndTypeLValue(clang::CodeGen::LValue, llvm::SmallVectorImpl<clan
+     0.4%    10 loads  CodeGen_MachineScheduler: llvm::DenseMapBase<llvm::DenseMap<unsigned int, llvm::SmallVector<(anonymous namespace)::BaseMemOpClusterMutat
+call: 5.5% of the blocked lead
+     0.8%    98 loads  CodeGen_CGExpr: clang::CodeGen::CodeGenFunction::FlattenAccessAndTypeLValue(clang::CodeGen::LValue, llvm::SmallVectorImpl<clan
+     0.7%     1 loads  MC_MCAssembler: llvm::MCAssembler::relaxOnce(unsigned int)
+     0.5%    25 loads  Basic_Diagnostic: clang::DiagnosticsEngine::DiagStateMap::dump(clang::SourceManager&, llvm::StringRef) const
+     0.3%    33 loads  Analysis_ValueTracking: llvm::computeKnownBitsFromRangeMetadata(llvm::MDNode const&, llvm::KnownBits&)
+loop: 2.3% of the blocked lead
+     1.2%    12 loads  CodeGen_MachineScheduler: llvm::impl_detail::MachineSchedulerBase::scheduleRegions(llvm::ScheduleDAGInstrs&, bool)
+     0.2%    34 loads  MC_MCAssembler: llvm::MCAssembler::layout()
+     0.1%    10 loads  CodeGen_MachineScheduler: llvm::DenseMapBase<llvm::DenseMap<unsigned int, llvm::SmallVector<(anonymous namespace)::BaseMemOpClusterMutat
+     0.1%     3 loads  CodeGen_CGExpr: llvm::DenseMapBase<llvm::DenseMap<clang::BlockDecl const*, unsigned int, llvm::DenseMapInfo<clang::BlockDecl c
+registers: 1.6% of the blocked lead
+     0.8%    15 loads  Support_APInt: llvm::APInt::divide(unsigned long long const*, unsigned int, unsigned long long const*, unsigned int, unsigned
+     0.4%    47 loads  CodeGen_CGExpr: clang::CodeGen::CodeGenFunction::FlattenAccessAndTypeLValue(clang::CodeGen::LValue, llvm::SmallVectorImpl<clan
+     0.1%     2 loads  MC_MCAssembler: llvm::MCAssembler::layout()
+     0.0%     4 loads  CodeGen_MachineScheduler: llvm::impl_detail::MachineSchedulerBase::scheduleRegions(llvm::ScheduleDAGInstrs&, bool)
+cache: 0.1% of the blocked lead
+     0.0%     7 loads  Sema_SemaStmt: clang::Sema::ActOnCXXTryBlock(clang::SourceLocation, clang::Stmt*, llvm::ArrayRef<clang::Stmt*>)
+     0.0%     3 loads  Sema_SemaStmt: clang::Sema::ActOnCapturedRegionStart(clang::SourceLocation, clang::Scope*, clang::CapturedRegionKind, llvm::A
+     0.0%    11 loads  Support_APInt: llvm::APIntOps::SolveQuadraticEquationWrap(llvm::APInt, llvm::APInt, llvm::APInt, unsigned int)
+     0.0%     4 loads  CodeGen_CGExpr: clang::CodeGen::CodeGenFunction::EmitCheck(llvm::ArrayRef<std::__1::pair<llvm::Value*, clang::SanitizerKind::S
+wide: 0.0% of the blocked lead
+     0.0%     4 loads  IR_Verifier: void llvm::InstVisitor<(anonymous namespace)::Verifier, void>::visit<llvm::ilist_iterator_w_bits<llvm::ilist_d
+     0.0%     3 loads  IR_Verifier: (anonymous namespace)::Verifier::verify()
+     0.0%     3 loads  Parse_ParseExpr: clang::Parser::isRevertibleTypeTrait(clang::IdentifierInfo const*, clang::tok::TokenKind*)
+     0.0%     1 loads  CodeGen_CGExpr: clang::CodeGen::CodeGenFunction::FlattenAccessAndTypeLValue(clang::CodeGen::LValue, llvm::SmallVectorImpl<clan
+unsafe: 0.0% of the blocked lead
+     0.0%    10 loads  Support_APInt: llvm::APIntOps::SolveQuadraticEquationWrap(llvm::APInt, llvm::APInt, llvm::APInt, unsigned int)
+     0.0%     1 loads  Support_APInt: llvm::APIntOps::clmul(llvm::APInt const&, llvm::APInt const&)
+     0.0%     1 loads  Support_APInt: llvm::APInt::multiplicativeInverse() const
+     0.0%     2 loads  CodeGen_MachineScheduler: llvm::ScheduleDAGMILive* llvm::createSchedLive<llvm::GenericScheduler>(llvm::MachineSchedContext*)
+entry: 0.0% of the blocked lead
+     0.0%     1 loads  AST_Decl: clang::PrettyDeclStackTraceEntry::print(llvm::raw_ostream&) const
+     0.0%     1 loads  AST_Decl: clang::Decl::isOutOfLine() const
+     0.0%     1 loads  AST_Decl: clang::LinkageComputer::getLVForTemplateParameterList(clang::TemplateParameterList const*, clang::LVComputatio
+     0.0%     1 loads  AST_Decl: clang::LinkageInfo::merge(clang::LinkageInfo)
+birth: 0.0% of the blocked lead
+     0.0%     1 loads  AST_Decl: clang::LinkageComputer::getLVForTemplateParameterList(clang::TemplateParameterList const*, clang::LVComputatio
+     0.0%     1 loads  AST_Decl: clang::LinkageComputer::getLVForTemplateArgumentList(llvm::ArrayRef<clang::TemplateArgument>, clang::LVComputa
+     0.0%     5 loads  AST_Decl: clang::FunctionDecl::DefaultedOrDeletedFunctionInfo::Create(clang::ASTContext&, llvm::ArrayRef<clang::DeclAcce
+     0.0%     1 loads  AST_Decl: clang::FunctionDecl::isReservedGlobalPlacementOperator() const

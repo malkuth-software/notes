@@ -1,0 +1,40 @@
+[Lex] TokenLexer::Lex: read the lexer's members before copying the token
+
+Tok is the caller's token, not part of the lexer, but the copy into it
+forced CurTokenIdx, NumTokens, Macro and Tokens to be reloaded.
+
+Against LLVM 23.1.7 (stx-analysis-01a2968f/secondsrc). See RESULTS.md for the measurement.
+
+--- a/clang/lib/Lex/TokenLexer.cpp
++++ b/clang/lib/Lex/TokenLexer.cpp
+@@ -668,7 +668,12 @@
+   // properties later.
+   bool isFirstToken = CurTokenIdx == 0;
+ 
+-  // Get the next token to return.
++  // Get the next token to return. Tok is the caller's token, not part of this
++  // lexer, so copying into it leaves the members read here unchanged: read
++  // them once, before the copy.
++  const Token *const NextTok = Tokens + CurTokenIdx + 1;
++  const bool NextIsAtEnd = CurTokenIdx + 1 == NumTokens;
++  const bool InMacro = Macro != nullptr;
+   Tok = Tokens[CurTokenIdx++];
+   if (IsReinject)
+     Tok.setFlag(Token::IsReinjected);
+@@ -677,13 +682,13 @@
+ 
+   // If this token is followed by a token paste (##) operator, paste the tokens!
+   // Note that ## is a normal token when not expanding a macro.
+-  if (!isAtEnd() && Macro &&
+-      (Tokens[CurTokenIdx].is(tok::hashhash) ||
++  if (!NextIsAtEnd && InMacro &&
++      (NextTok->is(tok::hashhash) ||
+        // Special processing of L#x macros in -fms-compatibility mode.
+        // Microsoft compiler is able to form a wide string literal from
+        // 'L#macro_arg' construct in a function-like macro.
+        (PP.getLangOpts().MSVCCompat &&
+-        isWideStringLiteralFromMacro(Tok, Tokens[CurTokenIdx])))) {
++        isWideStringLiteralFromMacro(Tok, *NextTok)))) {
+     // When handling the microsoft /##/ extension, the final token is
+     // returned by pasteTokens, not the pasted token.
+     if (pasteTokens(Tok))

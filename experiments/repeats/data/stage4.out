@@ -1,0 +1,9 @@
+ADTTests exit 0
+
+  YOU HAVE 3 DISABLED TESTS
+
+AllClangUnitTests exit 0
+Thread model: posix
+InstalledDir: /home/test/bin
+Build config: +assertions, +asan, +ubsan
+3.2G	/Volumes/Storage/priroda/repeats/san
