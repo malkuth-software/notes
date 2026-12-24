@@ -20,7 +20,7 @@ Write in the MIR dialect and under the conventions of section 2 of `briefs/core.
 
 ### 2.1 `segment`
 
-All stored bytes are frames in segment files. A frame is a header (kind byte, payload length, the payload's 16-byte content identity) and the payload. A segment is append-only while open, capped at 64 MiB, and immutable once sealed; a sealed segment ends in a sorted index of its frames and is named by the digest of its own bytes. An object is addressed by its identity alone; where it lies is local knowledge. Reading maps the segment and returns a span, never a copy.
+All stored bytes are frames in segment files. A frame is a header (kind byte, payload length, the payload's 16-byte content identity) and the payload. A segment is append-only while open, capped at 64 MiB, and immutable once sealed; a sealed segment ends in a sorted index of its frames and then a trailer holding the 32-byte digest of every byte before the trailer, and the file is named by that digest. The trailer is the whole of what the owner calls self-signing here: it lets a file that has travelled over a network show that nothing is missing, by matching its own contents. It proves nothing else. No key, certificate or signature exists anywhere in MIR; the owner's ruling is "we are not worried about securing in motion. we're only worried about unique fingerprints". Every file of the store that is meant to travel (a sealed segment, a layer's root file) ends in such a trailer; nothing that stays local needs one. An object is addressed by its identity alone; where it lies is local knowledge. Reading maps the segment and returns a span, never a copy.
 
 ### 2.2 `locate`
 
