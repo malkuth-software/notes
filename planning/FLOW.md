@@ -50,7 +50,7 @@ The graph only predicts. Correctness rests on the keys of section 1.
 
 ## 5. Already compiling
 
-An update starts the revoked steps at once, for the configurations of section 8's first question. Each component yields its output to the online set as it finishes. A request then finds the work done or in flight.
+An update starts the revoked steps at once, for every profile registered for the package. Each component yields its output to the online set as it finishes. A request then finds the work done or in flight.
 
 ## 6. Live, instantiated, retained
 
@@ -76,14 +76,14 @@ In the order they depend on each other:
 
 1. The record set and its overlays: how hashes, keys, read lists and per-version overlays are stored so that the membership test over ten thousand records and a fetch by a cold machine are both fast.
 2. The tracker: repositories, heads, the tree comparison, and the start of work on an update.
-3. The steps of the chain and where its middle is. With the toolchain shipped today there is a source file and a finished object and nothing common between them; a middle object needs steps of our own.
-4. What a step reports as read. The shipped Clang reports the headers it opened and not the paths it searched and missed, so those must be worked out from the search list.
+3. The steps of the chain, which are our own, and where its middle is.
+4. What each step reports as read, the paths searched and missed included.
 5. The final piece: a linked image is revoked by any change beneath it.
 6. The commands, in the manner of `uci`, and the same through MCP.
 7. Publishing the retained cache: the live branch and release assets, as ruled.
 
-## 9. Questions for the owner
+## 9. Settled by the owner, 2026-12-24
 
-1. On an update, for which configurations does the system compile ahead: every platform and profile the package defines, or those asked for lately?
-2. Until steps of our own exist there is no middle object, so the retained cache would hold finished pieces only and section 7 would have its first and third passes. Is that the right place to start, with the shipped Clang as the one step?
-3. Are edits not yet committed in scope, as an overlay on a revision, or does the system deal in committed revisions only?
+- The system prepares the profiles registered for a package. There is no "lately".
+- The system deals in committed revisions only. It cannot know of a revision it has not seen.
+- "there is no middle ground. there is no use for the system at all if we keep clang around- clang isnt able to be dismantled to form a compiler for this." The steps are our own. The shipped Clang is not a step of this system; it is what builds the system's own code until the system builds itself.
