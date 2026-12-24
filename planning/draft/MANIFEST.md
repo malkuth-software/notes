@@ -1,0 +1,1510 @@
+# MIR build manifests, format 1: a TOML surface over one canonical JSON document
+
+Status: specification for the Coordinator, 2026-12-24. Nothing was changed or run to write it. It replaces the surface syntax of `mir/boot/MANIFEST.md` (status "frozen, version 2"), whose section 1 defers to this specification. It leaves that document's model as it is: blocks in declaration order, exhaustive public headers, sources with operating-system and architecture conditions, parents, link texts and link words, tests with data, tools, and generate steps with literals, including `@epochs`. The model becomes the `mir-program` kind of section 3.12. The same format also describes the owner's other repositories and outside packages.
+
+## Inputs
+
+- The owner's ruling, as the Coordinator relayed it: "I would accept a port but it requires maintaining another script language. CMAKE is a well established choice. I dont know how to proceed here, but i recognize the need to replace CMAKE/MAKE type configuration with something at the very least somewhat philosophically similar to cargo." Then: "How about a TOML-alike specification but internally its actually JSON?"
+- The Coordinator's reading of that ruling: people write a strict subset of TOML; a reader turns it into one canonical JSON document; every tool works from the JSON and never from the text; it is never a script language.
+- The owner's standing rulings: no package registry and no package manager; dependencies are Git repositories pinned by revision; prebuilt answers arrive as layer files moved by Git, rsync or a release.
+- Read for this specification: `planning/MIR.md` sections 1, 3, 4.2, 4.25 and 9; the commission of 2026-12-23; `mir/boot/MANIFEST.md` version 2 in full; `mir/core/mir.manifest` as it stands today; the findings boot-command-kinds, boot-generator-protocol, boot-include-granularity, boot-parent-revision, boot-test-data, boot-epochs-stages-witness, interfaces-8, interfaces-9 and dialect-selfhost-recursion-bounds in `planning/briefs/boot.md`; the closing sections of `studies/mir-invocation-census.md`; section 1 and "Where current reuse fails" of `studies/mir-build-cache-baseline.md`; section 3.1 of `planning/briefs/base.md`.
+- Not read: GUI.Forms's CMake files. Section 8 maps GUI.Forms from the census alone.
+
+## 0. Shape
+
+A person writes `mir.toml`. Every valid manifest is valid TOML 1.0 with the same data, so editors, highlighters and formatters treat it as TOML. The converse does not hold. A reader turns the file's bytes into one canonical JSON document, which is the manifest's only meaning. Every tool reads that JSON: seedbuild, MIR.Build, MIR.Base (which stores it and keys on its BLAKE3), generator steps and their fragments, and the query tools. None of them reads the text.
+
+The reader works in three steps:
+
+1. **Syntax layer.** It turns the bytes into a *plain tree*: the TOML data, unchanged.
+2. **Schema layer.** It checks the plain tree against the schema of section 3.
+3. **Normalization.** It runs only when every check has passed. It expands shorthands, fills defaults, orders condition sets and writes the canonical bytes.
+
+The reader is a pure function of the file's bytes and never touches the file system. Path existence, directory listings, other manifests and the request are checked afterwards by the engine, which is layer 3 (section 3.15).
+
+There are no variables, functions, loops, includes, arithmetic or general conditionals. The only condition is `when`: a conjunction of memberships in closed vocabularies. A need the manifest cannot express is met by one rule (section 6): a host tool, run by a generate step, emits code or a JSON fragment.
+
+The lock (`mir-lock.json`), fragments and export distillates are canonical JSON themselves, and one strict parser reads all of them (section 2.7).
+
+## 1. Surface grammar
+
+### 1.1 Files
+
+| File | Place | Meaning |
+|---|---|---|
+| `mir.toml` | the root of a package | a package manifest |
+| `mir/<program>/mir.toml` | one per MIR program; replaces `mir/<program>/mir.manifest` | a manifest of kind `mir-program` |
+| `mir.toml` holding `[workspace]` | the root of a workspace | a workspace of packages |
+| `mir-lock.json` | beside the root manifest of a request | the lock (section 4). It is not named `mir.lock`, because Boot's compiler lock already has that name |
+
+MIR's programs have no workspace manifest. The plan's table of programs and admitted parents stays compiled into the builder (section 3.12).
+
+### 1.2 TOML 1.0 constructs, admitted and excluded
+
+| TOML 1.0 construct | Status | Reason |
+|---|---|---|
+| UTF-8 text | admitted, well-formed, U+10FFFF at most, no surrogates | as MANIFEST.md |
+| Byte-order mark | excluded (`byte-order-mark`) | positions stay byte-exact |
+| LF line ending | admitted | |
+| CRLF line ending | admitted; the CR belongs to the terminator | identity is over the JSON, and Windows checkouts may convert |
+| Lone CR | excluded (`bad-byte`) | one meaning per byte |
+| Final line terminator | optional | as TOML |
+| Empty file | excluded (`missing-format`) | a manifest states its format |
+| Comment `#` to the end of a line, on its own line, after a value, or inside a multi-line array | admitted, tabs included | people annotate; it costs one lexer state |
+| Space and tab as whitespace between tokens | admitted | layout is free, so formatters work |
+| Bare keys `A-Za-z0-9_-` | admitted, 1 to 64 bytes | schema words, identifiers and environment names. The schema narrows them further |
+| Quoted keys `"a"`, `'a'`, `""` | excluded (`quoted-key`) | one spelling per key |
+| Dotted keys `a.b = 1` | excluded (`dotted-key`) | implicit table creation is where TOML readers disagree most |
+| Key/value pairs before the first header (root keys) | excluded (`root-key`), except the one required `format` line | every value lives in a named section |
+| Standard table header `[k]` | admitted, one bare key, whitespace inside the brackets allowed | `[package]`, `[workspace]`, `[features]`, `[dependencies]` |
+| Dotted or quoted headers `[a.b]`, `[[a.b]]`, `["a"]` | excluded (`dotted-header`, `quoted-key`) | headers stay at depth one, so a reader keeps no implicit-table state |
+| Defining a super-table after a sub-table | excluded by the line above | |
+| Array-of-tables header `[[k]]` | admitted, one bare key | `[[target]]`, `[[profile]]`, `[[install]]` |
+| Basic string `"..."` | admitted, single line, at most 4,096 content bytes, no tab or control byte | |
+| Escapes `\"` and `\\` | admitted | the only two characters that need one |
+| Escapes `\b \t \n \f \r \e \uXXXX \UXXXXXXXX` and the line-ending backslash | excluded (`bad-escape`) | control bytes are banned and non-ASCII is written raw, so canonical string bytes are the source bytes and neither reader decodes escapes |
+| Literal strings `'...'`; multi-line `"""..."""` and `'''...'''` | excluded (`unsupported-string`) | one string spelling and no continuation lines |
+| Decimal integer | admitted: `0` or a non-zero digit followed by at most 15 digits, value at most 9,007,199,254,740,991 | counts, seconds and the format number. Every JSON reader holds the value exactly |
+| Signs, `_` separators, leading zeros, hexadecimal, octal, binary | excluded (`bad-number`) | one spelling, and nothing is negative |
+| Floats, exponents, `inf`, `nan` | excluded (`bad-number`, `expected-value`) | plan rule 1 forbids host floating point, and nothing needs one |
+| Offset date-time, local date-time, local date, local time | excluded (`bad-number`) | nothing in a build is a time (determinism) |
+| Booleans `true`, `false` | admitted | |
+| Arrays, single-line or multi-line, with comments and a trailing comma | admitted as the value of a key/value line | lists are the substance of a manifest |
+| Arrays inside inline tables | admitted, on the inline table's line | `when = { os = ["linux", "macos"] }` |
+| Arrays of arrays | excluded (`nested-array`, at the inner `[`) | no schema value is a matrix |
+| Mixed-type arrays | admitted (TOML 1.0 allows them); the schema says which mixes are valid | `"src/a.cpp"` beside `{ path = ..., when = ... }` |
+| Inline tables `{ k = v, ... }` | admitted, entirely on one line, no trailing comma | entries with conditions, dependencies, features |
+| Inline tables across lines, even through an array inside them | excluded (`newline-in-inline-table`) | TOML 1.0 forbids it, and some readers reject the array exception |
+
+### 1.3 Grammar
+
+The grammar is ABNF over bytes (RFC 5234, with RFC 7405 `%s` for case-sensitive literals). `DIGIT` is %x30-39 and `DQUOTE` is %x22. `utf8-multi` is a well-formed UTF-8 sequence of 2, 3 or 4 bytes (RFC 3629), with no overlong form, no surrogate and nothing above U+10FFFF, exactly as in MANIFEST.md version 1, section 1.
+
+```abnf
+manifest     = *( lead nl ) format-unit *( nl unit )   ; a final empty unit allows a final terminator
+lead         = ws [ comment ]                          ; blank or comment lines before the format line
+format-unit  = ws %s"format" ws "=" ws integer ws [ comment ]
+unit         = ws [ ( header / keyval ) ws ] [ comment ]
+nl           = %x0A / %x0D.0A
+ws           = *( %x20 / %x09 )
+comment      = "#" *( %x09 / %x20-7E / utf8-multi )
+header       = array-hdr / table-hdr
+table-hdr    = "[" ws key ws "]"
+array-hdr    = "[[" ws key ws "]]"
+keyval       = key ws "=" ws value
+key          = 1*64( %x41-5A / %x61-7A / DIGIT / "-" / "_" )
+value        = string / integer / boolean / array / inline-table
+array        = "[" *aws [ element *aws *( "," *aws element *aws ) [ "," *aws ] ] "]"
+aws          = %x20 / %x09 / [ comment ] nl
+element      = string / integer / boolean / inline-table           ; never an array
+inline-table = "{" ws [ ikeyval ws *( "," ws ikeyval ws ) ] "}"     ; no trailing comma
+ikeyval      = key ws "=" ws ivalue
+ivalue       = string / integer / boolean / iarray / inline-table
+iarray       = "[" ws [ element ws *( "," ws element ws ) [ "," ws ] ] "]"   ; never spans lines
+string       = DQUOTE *( unescaped / %x5C DQUOTE / %x5C %x5C ) DQUOTE
+unescaped    = %x20-21 / %x23-5B / %x5D-7E / utf8-multi
+integer      = "0" / %x31-39 *15DIGIT                              ; value <= 9007199254740991
+boolean      = %s"true" / %s"false"
+```
+
+Rules that the context-free grammar does not carry:
+
+1. A physical line is at most 4,096 bytes, not counting its terminator.
+2. Table semantics, as in TOML:
+   - `[k]` defines root key `k` as a table. It is an error when `k` already exists in any form.
+   - `[[k]]` appends a new table to the root array `k`. It is an error when `k` was defined by `[k]`.
+   - Each key/value line belongs to the most recent header.
+   - A key appears at most once in a table or an inline table.
+3. Depth: the root is 1, and each array, table or inline table is one deeper. The bound is 8.
+4. The `format` line is the root's only key/value pair. It precedes every header.
+
+Every manifest this grammar and these rules accept is a TOML 1.0 document with the same data.
+
+### 1.4 Bounds
+
+| Bound | Value | Error |
+|---|---|---|
+| File | 1,048,576 bytes | `too-large` |
+| Physical line | 4,096 bytes before the terminator | `line-too-long` |
+| Key | 64 bytes | `bad-key` |
+| String content | 4,096 bytes | `string-too-long` |
+| Integer | 9,007,199,254,740,991 | `bad-number` |
+| Depth | 8 | `depth-limit` |
+| Elements of one array | 65,536 | `count-limit` |
+| Keys of one table or inline table | 256 | `count-limit` |
+| Values in the document (scalars and containers) | 262,144 | `count-limit` |
+| Canonical output | 16,777,216 bytes | `canonical-too-large` |
+
+Schema counts, checked by the schema layer as `count-limit`:
+
+| Count | Bound |
+|---|---|
+| Targets | 4,096 |
+| Entries of one list | 16,384. In `mir-program`, at most 4,096 entries in all the lists of one target together, which is MANIFEST.md's record limit |
+| Generate inputs, and generate outputs | 4,096 each. In `mir-program`, 256 each |
+| Features | 256 |
+| Values of one feature | 64 |
+| Profiles | 64 |
+| Dependencies | 256 |
+| Workspace members | 256 |
+| Runs of one test | 64 |
+
+Bounds outside the reader:
+
+| Count | Bound | Error |
+|---|---|---|
+| Fragment waves | 8 | `wave-limit` (layer 3) |
+| Repositories in a lock | 1,024 | `lock-limit` |
+| MIR programs reached by one request | 30 | `limit`, as MANIFEST.md |
+
+These bounds fix every reader's storage:
+- The value bound fixes the node arena.
+- The depth bound fixes the container stack, a fixed array of 8.
+- Duplicate keys are found by a linear scan of at most 256 keys.
+
+### 1.5 Syntax errors and their order
+
+**Message form.** A reader error is one line:
+- syntax: `<file>:<line>:<column>: <class>`
+- schema: `<file>:<line>:<column>: <class>: <keypath>`
+
+`<file>` is the name the caller gives, relative to the source root (for MIR, `mir/<program>/mir.toml`). Lines and columns count from 1, and columns count bytes. The CR of a CRLF terminator is not a column of its line.
+
+**One error.** The reader reports exactly one error: the first one detected. Detection follows this order, and every error has a fixed detection point (the table below). Two readers therefore agree without sharing any recovery code.
+
+1. **Whole file, before any line is read:**
+   1. more than 1,048,576 bytes gives `too-large` at 0:0;
+   2. a file beginning `EF BB BF` gives `byte-order-mark` at 1:1.
+2. **Each line in turn, from line 1.** Line k is finished completely before line k+1 is examined.
+   1. **Length.** A line longer than 4,096 bytes gives `line-too-long` at column 4,097.
+   2. **Bytes, left to right.** The first ill-formed UTF-8 sequence gives `bad-utf8` at its first byte. The first byte in 00–08, 0B–0C, 0E–1F or 7F, or a CR not followed by LF, gives `bad-byte` at that byte. Whichever comes first is reported. A tab passes this step.
+   3. **Grammar and structure**, continuing the parser state from the previous line.
+3. **End of file:** `unexpected-end`, `missing-format`.
+
+| Class | Condition | Detected at | Reported at |
+|---|---|---|---|
+| `too-large` | file over 1,048,576 bytes | start | 0:0 |
+| `byte-order-mark` | file begins `EF BB BF` | start | 1:1 |
+| `line-too-long` | a line's 4,097th byte | that byte | that byte |
+| `bad-utf8` | an ill-formed sequence | its first byte | same |
+| `bad-byte` | a forbidden control byte, a lone CR, or a tab inside a string | that byte | same |
+| `missing-format` | the first unit that is not blank or a comment is not a key/value with key `format`, or the file has no such unit | the first byte of that unit, or end of file | same |
+| `bad-format` | the `format` value does not match `integer` | the value's first byte | same |
+| `unsupported-format` | the `format` integer is not 1. The reader stops and examines no later byte, because a later format may use a later grammar | the end of the integer | the integer's first byte |
+| `root-key` | a key/value pair after the format line and before the first header | the key's first byte | same |
+| `expected-key` | where a key, header, comment or line end is expected, a byte that starts none of them | that byte | same |
+| `quoted-key` | a key or header key starting with `"` or `'` | that byte | same |
+| `bad-key` | a key reaching its 65th byte | that byte | same |
+| `dotted-key` | a key followed (after whitespace) by `.` | the `.` | same |
+| `dotted-header` | a header key followed by `.` | the `.` | same |
+| `expected-equals` | after a key and whitespace, a byte other than `=` | that byte | same |
+| `duplicate-key` | a key already present in its table or inline table | the `=` after the key | the key's first byte |
+| `duplicate-table` | `[k]` with `k` already defined; `[[k]]` with `k` defined by `[k]` | the closing `]` or `]]` | the first `[` |
+| `expected-value` | where a value is expected, a byte that starts no value (this includes `inf`, `nan` and a misspelt boolean) | that byte | same |
+| `unsupported-string` | a value starting with `'` or `"""` | its first byte | same |
+| `bad-escape` | `\` followed by anything but `"` or `\` | the `\` | same |
+| `unterminated-string` | a line end or end of file inside a string | the terminator or end of file | same |
+| `string-too-long` | the 4,097th content byte of a string | that byte | same |
+| `bad-number` | a value starting with a digit, `+` or `-` whose longest run of `[0-9A-Za-z_.:+-]` is not `integer` or is out of range (sign, `_`, leading zero, float, hex, date) | the end of the run | the run's first byte |
+| `nested-array` | `[` where an array element is expected | that `[` | same |
+| `expected-separator` | after an array element, neither `,` nor `]`; after an inline-table pair, neither `,` nor `}` | that byte | same |
+| `newline-in-inline-table` | a line end, or a `#` outside a string, inside an inline table. A `#` inside a string is string content | that byte | same |
+| `trailing-comma` | `}` directly after `,` (whitespace aside) in an inline table | the `}` | same |
+| `trailing-content` | after a header or a value, a byte other than whitespace, a comment or a line end | that byte | same |
+| `depth-limit` | a container at depth 9 | its `[` or `{` | same |
+| `count-limit` | the 65,537th array element, the 257th key of a table, or the 262,145th value | its first byte | same |
+| `unexpected-end` | end of file inside an array or inline table | end of file | one past the last byte: the next column, or the next line at column 1 after a terminator |
+
+### 1.6 The plain tree
+
+The syntax layer produces a tree:
+- the root object holds `format` and one member per header name;
+- `[k]` gives an object;
+- `[[k]]` gives an array of objects in header order;
+- an inline table gives an object;
+- an array gives an array in written order;
+- a scalar gives the same scalar, and a string its bytes between the quotes, with the two escapes kept as written.
+
+Object members keep document order in the tree, and only output sorts them. Each node records the line and column of its first byte, and for a key/value pair the position of its key, for error reporting. Comments, whitespace, line breaks and the interleaving of differently named headers leave no trace in the tree.
+
+**TOML conformance property.** For every valid manifest of the conformance corpus, the reader's plain tree written in the canonical serialization of section 2.3 equals `json.dumps(tomllib.loads(text), sort_keys=True, separators=(",", ":"), ensure_ascii=False)`. That oracle runs on the NUC, never on the laptop. Normalization is tested separately against expected canonical bytes.
+
+## 2. Data model and canonical JSON
+
+### 2.1 Values
+
+| Type | Rule |
+|---|---|
+| object | members with unique ASCII keys |
+| array | ordered |
+| string | well-formed UTF-8, no byte below 0x20, no 0x7F, at most 4,096 bytes; compared bytewise with no Unicode normalization |
+| integer | 0 to 9,007,199,254,740,991 |
+| boolean | `true` or `false` |
+
+There is no null, no float and no time.
+
+### 2.2 Mapping from the surface
+
+| Surface | JSON |
+|---|---|
+| the file | the root object |
+| `format = 1` | root member `"format":1` |
+| `[k]` | root member `"k"`: an object holding the key/value lines up to the next header |
+| each `[[k]]` | root member `"k"`: an array; each header appends one object holding the key/value lines up to the next header |
+| `key = value` | a member of the current table |
+| `{ k = v, ... }` | an object |
+| `[ e, ... ]`, single-line or multi-line | an array of the elements in written order |
+| `"s"` | a string: the same bytes between the quotes |
+| `123` | the integer |
+| `true`, `false` | the boolean |
+| comments, blank lines, spacing, line endings, key order within a table, the interleaving of different headers | nothing |
+
+Dotted keys and dotted headers are not admitted, so they have no mapping.
+
+### 2.3 Canonical bytes
+
+```abnf
+json    = object
+value   = object / array / jstring / jint / %s"true" / %s"false"
+object  = "{" [ member *( "," member ) ] "}"   ; keys in strictly increasing byte order
+member  = jstring ":" value
+array   = "[" [ value *( "," value ) ] "]"     ; elements in meaning order (2.4)
+jstring = DQUOTE *( unescaped / %x5C DQUOTE / %x5C %x5C ) DQUOTE
+jint    = "0" / %x31-39 *15DIGIT
+```
+
+- There is no whitespace outside strings, no byte-order mark and no trailing LF.
+- Object members are in strictly increasing bytewise order of their keys. The keys are ASCII, so this is code-point order.
+- `"` is written `\"` and `\` is written `\\`. Nothing else is escaped: non-ASCII is raw and `/` is never escaped.
+- The surface admits exactly these two escapes, so a string's canonical bytes are its source bytes between the quotes, copied verbatim.
+- Integers are written in shortest decimal.
+
+### 2.4 Where order means something
+
+Arrays keep their written order everywhere, and no array is ever sorted by the reader except a condition set (normalization step N3). Order carries meaning in these places:
+
+| Array | Meaning of its order |
+|---|---|
+| `target` | Declaration order, a topological order of same-package references. It is also MANIFEST.md 2.8's order across kinds, and the tie-break of Kahn's order |
+| `sources` | Compile order and archive-member order. A `{ generated }` entry compiles its step's source outputs at its own position |
+| `link`, `link_words` | Link order within the global sequence |
+| `defines`, `public_defines` | Command order |
+| `args`, `inputs`, `outputs` of a step | Argument-vector order |
+| `runs` | Run order |
+| `install`, and `files` of an install entry | Placement order |
+| `workspace.members` | Member numbering |
+| `values` of an enumerated feature | Vocabulary order; the default is named separately |
+
+`headers`, `uses`, `data` and `labels` keep their written order, but their meaning does not depend on it. Reordering them still changes identity, and that is accepted. Tables whose order carries no meaning (`dependencies`, `features`, `env`) are objects and so are sorted.
+
+### 2.5 Normalization
+
+Normalization runs only after every check of section 3.14 has passed, so no inserted node can ever carry an error.
+
+1. **N1, shorthands expand:**
+   - a string entry of a file list becomes `{"path":..}`;
+   - a string in `uses` becomes `{"ref":..}`;
+   - a string in `defines` or `public_defines` becomes `{"define":..}`;
+   - a string in `link_words` becomes `{"word":..}`;
+   - an output string becomes `{"name":..,"role":<by extension>}`;
+   - a single condition value becomes a one-element array, except the value of a boolean feature;
+   - a boolean feature `f = b` becomes `{"default":b}`.
+2. **N2, defaults fill.** Every key the schema gives a default for the target's kind is present, with its default where it was not written. Conventions are included. A key with no default (`when`, `program`, `runner`, `external`, `exports`) appears only when written. A key the kind forbids is absent.
+3. **N3, condition sets are reordered** into vocabulary order. For an enumerated feature, that is the order of its declared `values`.
+4. **N4, serialize** as in section 2.3.
+
+**Defaults belong to the format.** The table of defaults and conventions is part of format 1. Changing any default, or adding a key with a default, is format 2. A manifest's identity therefore moves only when its author changes its `format` line, which is a deliberate act.
+
+**Output bound.** For a `mir-program` manifest of n bytes declaring T targets, the canonical document is at most 4n + 128(T + 1) bytes:
+- each written node's canonical form is at most four times its source bytes, separators included (the worst case is `"a"` becoming `{"path":"a"}`);
+- each target gains at most 128 bytes of filled empty lists;
+- the root gains at most 128 bytes.
+
+The seed reader therefore emits into a fixed buffer of 4 × 1,048,576 + 128 × 4,097 bytes. For other kinds the reader computes the length during normalization and refuses past 16 MiB with `canonical-too-large`.
+
+### 2.6 Identities, and which consumer keys on which
+
+| Identity | Over | Used by |
+|---|---|---|
+| Manifest identity | BLAKE3-256 of the canonical bytes, written as 64 lower-case hex digits | MIR.Base stores the document under it; the reading of a `mir.toml` is a MIR.Base question keyed by the file's content identity, whose answer is the canonical bytes or the error line; lock `manifests`; `seedbuild describe` and `mir describe` print the bytes |
+| Target identity (packages) | BLAKE3-256 of the canonical bytes of one element of `target` | MIR.Build's action keys observe it, together with the slots their conditions read (base.md 3.1), so editing one target leaves another's actions valid |
+| Model epoch (`mir-program`) | exactly MANIFEST.md 3.7, over the model of section 3.12, never over JSON or text | `seedbuild epochs`, the `@epochs` array linked into `mir`, MIR.Base rule epochs. MIR.Build reproduces it by the same rule (interfaces-8) |
+| Lock seal | BLAKE3-256 of the canonical bytes of the lock's `lock` value | lock integrity (section 4) |
+| `declared` | BLAKE3-256 of the canonical array of dependency declarations | lock staleness (section 4) |
+
+Comments and layout move none of these. Step names enter the manifest identity but not the model epoch, because MANIFEST.md's model has no step names.
+
+### 2.7 The canonical-JSON parser
+
+Lock files, fragments and export distillates are read by one strict parser. It accepts exactly the grammar of section 2.3:
+- no whitespace;
+- keys strictly increasing;
+- only the two escapes;
+- the integer range;
+- depth 8;
+- input ending at the final closing byte.
+
+Anything else is `not-canonical` at its byte offset. A document is one line, so a position is written `<name>:1:<offset + 1>`. The parser checks syntax only. Each consumer applies its own schema to what it reads.
+
+## 3. Schema
+
+### 3.1 Words, paths and vocabularies
+
+| Word | Rule |
+|---|---|
+| name | `[a-z][a-z0-9_]*`, at most 64 bytes. Used for packages, targets, steps, features, profiles, dependencies, runs, labels and runner groups |
+| feature value | `[a-z0-9][a-z0-9_]*`, at most 64 bytes |
+| reference | `name` (a target of this package) or `<qualifier>.<name>`. The qualifier is a key of `[dependencies]` or a workspace member; in `mir-program` it is another program. In `mir-program` the single value `@epochs` is also a reference (section 3.10) |
+| environment key | `[A-Z_][A-Z0-9_]*`, not `PATH`, and not beginning `MIR_`, `QEMU_`, `ASAN_`, `UBSAN_`, `TSAN_` or `LSAN_` (`reserved-name`). The builder sets `PATH`, `MIR_TEST_DATA`, `MIR_TEST_TMP`, `MIR_CORPUS`, `MIR_ORACLE`, the emulation variables and the sanitizer options |
+| define | `NAME` or `NAME=VALUE`. NAME is `[A-Za-z_][A-Za-z0-9_]*`; VALUE is bytes 0x21–0x7E |
+| word (`link_words`, step `args`, run `args`) | non-empty, no space, no control byte. A step literal is never exactly `--in` or `--out` (`bad-value`), so a tool can find where its literals end |
+| URL | begins `https://`, `ssh://` or `file://`, with no space |
+| revision | 40 or 64 lower-case hex digits |
+
+**Paths.** A path is relative to the manifest's folder and lies inside it:
+- segments are separated by `/`, and no segment is empty, `.` or `..`;
+- it does not begin with `/` or `-`;
+- its bytes are 0x21–0x7E or `utf8-multi`, excluding `"`, `\`, `#`, `<`, `>`, `:`, `|`, `?` and `*`;
+- no segment ends in `.`;
+- no segment's stem (before its first `.`), compared case-insensitively, is CON, PRN, AUX, NUL, COM1–COM9 or LPT1–LPT9;
+- it is at most 1,024 bytes, and a segment at most 255.
+
+A violation is `bad-path`. The Windows exclusions make every valid manifest usable on every system. An output name follows the path rules and contains no `/`.
+
+**Vocabularies of format 1.** These are closed: extending one is a format revision.
+
+| Slot (base.md 3.1) | Values, in vocabulary order | In `when` |
+|---|---|---|
+| `os` (target system) | `linux`, `macos`, `windows` | yes |
+| `arch` (target architecture) | `x86_64`, `aarch64` | yes |
+| `instrument` (instrumentation) | `none`, `address_undefined`, `thread`, `profile` | yes |
+| `opt` (optimization tier) | `o0`, `o1`, `o2` | no; profiles only |
+| `debug` (debug policy) | `none`, `lines`, `full` | no; profiles only |
+| project features | as each package declares them | yes, under `features` |
+| language | from the extension (section 3.6) | no |
+| conventions | engine policy derived from the target | no |
+
+A request names its target `<arch>-<os>`.
+
+The kind sets the language dialect, as engine policy:
+- `mir-program` sources compile with MANIFEST.md 3.3's dialect words.
+- Package sources compile as ordinary C11 and C++20, with MIR's libc++ and exceptions.
+
+### 3.2 Root sections
+
+| Section | Surface | Required / canonical default | `mir-program` |
+|---|---|---|---|
+| `format` | first key/value | required, exactly 1 | yes |
+| `package` | `[package]` | required unless `workspace` | yes |
+| `workspace` | `[workspace]` | absent | forbidden |
+| `features` | `[features]` | `{}` | forbidden, and absent from canonical |
+| `dependencies` | `[dependencies]` | `{}` | forbidden, and absent from canonical |
+| `profile` | `[[profile]]` | `[]` | forbidden, and absent from canonical |
+| `target` | `[[target]]` | `[]` | yes |
+| `install` | `[[install]]` | `[]` | forbidden, and absent from canonical |
+
+- A manifest has exactly one of `package` and `workspace` (`conflicting-keys` at the later header).
+- A workspace manifest admits only `format`, `workspace` and `profile`.
+- Any other root name is `unknown-section`.
+
+### 3.3 `[package]` and `[workspace]`
+
+| Key | Type | Default | `mir-program` | Meaning |
+|---|---|---|---|---|
+| `name` | name | required | yes | The package name, and the qualifier others use. In `mir-program` it equals the folder name and is a program of the table (layer 3) |
+| `kind` | `"package"` or `"mir-program"` | `"package"` | yes | `mir-program` restricts the schema to MANIFEST.md's model (section 3.12) |
+
+Canonical: `{"kind":..,"name":..}`.
+
+| `[workspace]` key | Type | Default | Meaning |
+|---|---|---|---|
+| `members` | array of paths, at least one, distinct | required | Member folders, each holding a member's `mir.toml`. A member's name is its `package.name`. Members reference each other's targets as `<member>.<target>` without a dependency, and see every target, exported or not. A cycle among members is `package-cycle` (layer 3) |
+
+Canonical: `{"members":[..]}`. The lock and the honoured profiles live at the workspace root.
+
+### 3.4 Features, profiles and the request
+
+**`[features]`.** Each key is a feature name, which may not be `os`, `arch`, `instrument`, `opt`, `debug` or `features` (`reserved-name`). Its value is one of:
+
+| Value | Meaning | Canonical |
+|---|---|---|
+| `true` or `false` | a boolean feature with that default | `{"default":true}` |
+| `{ values = ["a", "b"], default = "a" }` | an enumerated feature. `values` is non-empty and distinct; `default` is one of them and required | `{"default":"a","values":["a","b"]}` |
+
+No feature implies another. Each feature becomes the MIR.Base slot `<package>.<feature>`, which MIR.Base's feature registry numbers permanently.
+
+**`[[profile]]`.** Each element is one profile. A profile is `release` with the keys it writes overridden.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | name, not `release` or `sanitize` (`reserved-name`) | required | Names are distinct (`duplicate-name`) |
+| `opt` | `o0` / `o1` / `o2` | `"o2"` | optimization tier |
+| `debug` | `none` / `lines` / `full` | `"none"` | debug policy |
+| `instrument` | `none` / `address_undefined` / `thread` / `profile` | `"none"` | instrumentation |
+| `features` | inline table: own feature → boolean or value | `{}` | own feature values |
+| `dependencies` | inline table: dependency or member → inline table of feature → boolean or value | `{}` | feature values of other packages |
+
+Canonical: `{"debug":..,"dependencies":{..},"features":{..},"instrument":..,"name":..,"opt":..}`.
+
+Two built-in profiles always exist. They never appear in a document:
+
+| Profile | opt | debug | instrument | Matches |
+|---|---|---|---|---|
+| `release` | o2 | none | none | seedbuild's ordinary tree |
+| `sanitize` | o1 | full | address_undefined | seedbuild's sanitized tree |
+
+Profiles count only in the root manifest of a request. A dependency's profiles are ignored.
+
+**The request** is (root manifest, target `<arch>-<os>`, profile, products). The profile is `release` unless named. It yields one complete feature set per package:
+- `os` and `arch` come from the target;
+- `opt`, `debug` and `instrument` come from the profile;
+- each project feature starts at its default. It is overridden by the `features` of the dependency entries that reach the package, then by the root profile's `features` and `dependencies`.
+
+Two dependents setting one feature differently, without the root profile settling it, is `feature-conflict` (layer 3).
+
+**Host builds.** Tools, and every library in a tool's closure, are built for the machine that runs the build, never instrumented:
+- for packages: that machine's os and arch, the `release` slots, and the request's project features;
+- for `mir-program`: MANIFEST.md 3.4's rule, the `x86_64-linux` tree of the seed's lock, never sanitized.
+
+### 3.5 `[dependencies]`
+
+Each key is a dependency name. Its value is an inline table:
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `git` | URL | required | The repository |
+| `branch`, `tag`, `rev` | string; exactly one is required (`conflicting-keys`, `missing-key`) | — | What `mir lock` follows; `rev` (a revision) is a hard pin |
+| `package` | name | the dependency name | The package within the repository: its root package, or the workspace member with that name |
+| `features` | inline table: feature → boolean or value | `{}` | Feature values set on the dependency |
+| `when` | condition over this package's slots and features | absent | The dependency exists only where the condition holds. It is locked whatever the condition |
+
+Canonical keys: `branch`, `features`, `git`, `package`, `rev`, `tag`, `when`, each only as written or defaulted.
+
+**Repository identity** is the URL with its scheme and host lower-cased and one trailing `/` and then one trailing `.git` removed. There are no versions, ranges, registry or path dependencies. A working checkout replaces a dependency only by the request option `--override <name>=<dir>`, never by a manifest key. That option generalizes boot-parent-revision's `--parents-from-root`.
+
+### 3.6 File entries and extensions
+
+| Form | Surface | Canonical |
+|---|---|---|
+| path | `"p"` or `{ path = "p", when = {..} }` | `{"path":"p"}`, with `"when"` only when written |
+| tree | `{ tree = "d", when = {..} }` | `{"tree":"d"}` (+`when`) |
+| generated | `{ generated = "step" }`, or `{ generated = "step", output = "name" }` | `{"generated":..}` or `{"generated":..,"output":..}` |
+| splice point | `{ fragment = "step" }` | `{"fragment":..}` |
+
+**Where each form is admitted:**
+- **Conditioned positions** (`when` admitted): `sources`, `data`, `link`.
+- **Unconditioned positions:** `headers`, generate `inputs`, `exports`, `install.files`.
+- **Whole-step references** `{ generated = step }`, without `output`, are admitted only in `sources`.
+- **Single-output references** `{ generated, output }` are admitted in `data`, `exports`, `inputs` and `install.files`.
+- **Splice points** are admitted only in `sources` and `data`.
+- **`mir-program`** admits only path entries and whole-step references.
+
+**Trees.** A `tree` entry names a directory. The engine expands it at build time from a directory listing, which is an observation. It contributes, in bytewise order of path, every regular file beneath it whose extension its position admits, except:
+- files beneath another tree of the same package that lies inside it;
+- files that a path entry anywhere in the package names.
+
+A file named by a conditioned path entry inside a tree is therefore never also taken unconditionally. Names beginning with `.` and symbolic links are skipped.
+
+**Extensions by position:**
+
+| Position | Packages | `mir-program` |
+|---|---|---|
+| `sources`, compiled | `.c` (C11), `.cpp` `.cc` `.cxx` (C++20), `.cppm` (C++20 module interface), `.S` (assembly through the preprocessor), `.s` (unpreprocessed GNU assembly, compiled with the target's compile words alone) | `.c` `.cpp` `.S` `.s` |
+| `sources`, private include | `.h` `.hpp` `.hh` `.hxx` `.inc` | `.h` `.hpp` |
+| `headers` | `.h` `.hpp` `.hh` `.hxx` `.inc` | `.h` `.hpp` |
+| `link` | `.tbd` (requires `when.os` exactly `["macos"]`); `.def` (requires exactly `["windows"]`); `{ system = "name", when }`, a system library linked by name, with name `[A-Za-z0-9_.+-]+` | `.tbd`, `.def` |
+| `data`, `inputs`, `install.files`, `exports` | any | `data`, `inputs`: any |
+
+Anything else is `bad-extension`. A `.tbd` or `.def` without its system is `link-without-os`. `.m`, `.mm` and `.rc` are absent: MIR compiles C, C++ and assembly only, and MIR.Link has no resource input.
+
+### 3.7 Conditions: `when`
+
+`when` is an inline table holding any of:
+- `os`, `arch`, `instrument`: a string, or an array of distinct strings, from that slot's vocabulary;
+- `features`: an inline table of `<own feature> = <value>`. The value is a boolean for a boolean feature, and a string or an array of distinct strings for an enumerated feature.
+
+**Meaning.** The condition is a conjunction: for every key present, the request's value of that slot is in the set. An absent key does not constrain, and an absent `when` means "always". That is the whole semantics. There is:
+- no negation (a complement over a closed vocabulary is itself a set);
+- no disjunction across slots (write two entries);
+- no comparison and no nesting beyond `features`;
+- no named or referenced condition;
+- no condition on the build machine or the environment.
+
+Evaluating a condition reads exactly the slots it names, one at a time, as MIR.Base observations (base.md 3.1). An entry with no `os` key therefore never observes the system. An empty `when` (`{}`) or an empty set is `bad-condition`.
+
+**Where `when` is admitted:**
+- on targets of every kind except `generate`;
+- on entries of `sources`, `data` and `link`;
+- on entries of `uses`, `defines`, `public_defines` and `link_words`;
+- on runs, install entries and dependencies.
+
+**In `mir-program`:**
+- `when` holds only `os` and `arch`, each a single string, because the model has no disjunction;
+- it appears only on `sources`, `link` and `link_words` entries.
+
+This is MANIFEST.md 2.6's condition exactly, and the seed evaluates it with two equality comparisons.
+
+Canonical form: `{"arch":[..],"features":{..},"instrument":[..],"os":[..]}`, holding only the keys written, each array in vocabulary order.
+
+### 3.8 Targets
+
+`[[target]]` is one array holding every kind, so declaration order across kinds survives into the JSON. Every element has:
+- `kind`, validated first: one of `library`, `executable`, `tool`, `test`, `test_set`, `generate`;
+- `name`, unique across all targets of the package (`duplicate-name`).
+
+Every reference to a target of the same package names an element declared earlier (`declared-later`). That keeps `target` a topological order.
+
+**Keys shared by every kind except `generate`:**
+
+| Key | Type | Meaning | Default (package) | `mir-program` |
+|---|---|---|---|---|
+| `when` | condition | the target exists only where it holds | absent | forbidden |
+| `sources` | file entries | compiled sources and private includes, in compile order | convention (3.13) | admitted, paths and whole-step entries; default `[]` |
+| `uses` | references, or `{ ref, when }` | Libraries whose public headers this target sees, whose usage requirements it takes and whose objects it links, transitively | `[]` | admitted, strings only; default `[]` |
+| `defines` | `"NAME[=VALUE]"` or `{ define, when }` | definitions for this target's own sources | `[]` | forbidden |
+| `link` | link entries | link texts and system libraries for every image whose closure holds this target | `[]` | admitted on `library`; default `[]` |
+| `link_words` | `"word"` or `{ word, when }` | Linker-driver words, verbatim, in order, without removal of repeats, entering every image whose closure holds this target | `[]` | admitted on `library`; default `[]` |
+
+**Usage requirements.** The closure of a target is the target plus the transitive closure of its `uses`, across packages. Every use is transitive, as every MIR parent is.
+
+A target compiles with:
+- an include view holding exactly the declared and generated public headers of the libraries in its closure, its own generated private headers, and its own private sources (MANIFEST.md 3.2);
+- its own `defines`;
+- the `public_defines` of its closure.
+
+An image links, in order:
+- its objects;
+- the archives of its closure, in the reverse of the global sequence;
+- the `link` entries and `link_words` of its closure, in global sequence and entry order.
+
+A shared library in the closure is linked as its image (or its import library), in place of its own static closure.
+
+**Global sequence:**
+- in `mir-program`, MANIFEST.md 3.1's Kahn order;
+- in packages, dependencies before dependents, ordered topologically with ties broken by package name, and targets in declaration order within a package.
+
+### 3.9 The kinds
+
+**`library`** (a static or shared library; in `mir-program`, a module)
+
+| Key | Type | Meaning | Default | `mir-program` |
+|---|---|---|---|---|
+| `headers` | unconditioned file entries | Public headers, an exhaustive list (boot-include-granularity). The include name is the path with the leading `include/` removed. Every header path begins `include/` (`header-outside-interface`) | convention | admitted; paths only; each begins `include/mir/<program>/`; default `[]` |
+| `public_defines` | as `defines` | also applied to every target whose closure holds this one | `[]` | forbidden |
+| `type` | `"static"` or `"shared"` | | `"static"` | forbidden |
+| `export` | boolean | visible to other repositories, and installed | `false` | forbidden |
+| `whole` | boolean | images link every member (whole archive) | `false` | forbidden |
+| `bundle` | boolean | the archive also carries every member of its same-package static closure, in global order (a merged archive) | `false` | forbidden |
+| `exports` | one unconditioned file entry: a path, or `{ generated, output }` | Required for, and admitted only on, a shared library. The export list holds one C symbol per line, LF-terminated, with `#` comment lines. MIR.Link writes the ELF version script, the Mach-O exported-symbols list or the COFF `.def` from it; every other symbol is hidden | none | forbidden |
+| `abi_version` | integer 1–999 | Shared only: `lib<base>.so.<v>` with link name `lib<base>.so`; `lib<base>.<v>.dylib` with install name `@rpath/`; `<base>.dll` with import library `<base>.lib` | `1` (shared only) | forbidden |
+
+- `whole` and `bundle` are false on a shared library (`conflicting-keys`).
+- The archive or image base name is `<package>` when the target name equals the package name, else `<package>_<name>`. In `mir-program`, MANIFEST.md 3.5's names stand.
+- Canonical keys, packages: `abi_version` and `exports` (shared only), `bundle`, `defines`, `export`, `headers`, `kind`, `link`, `link_words`, `name`, `public_defines`, `sources`, `type`, `uses`, `when` (if written), `whole`.
+- Canonical keys, `mir-program`: `headers`, `kind`, `link`, `link_words`, `name`, `sources`, `uses`.
+
+**`executable`** (a product for the target; packages only)
+
+| Key | Type | Meaning | Default |
+|---|---|---|---|
+| `install` | boolean | placed under `bin/` in the installed layout | `true` |
+
+The image is `<base>` (`.exe` on Windows). Canonical keys: `defines`, `install`, `kind`, `link`, `link_words`, `name`, `sources`, `uses`, `when` (if written).
+
+**`tool`** (a host tool: an executable built for the machine that runs the build; section 3.4)
+
+| Key | Type | Meaning | Default | `mir-program` |
+|---|---|---|---|---|
+| `export` | boolean | usable by dependents' generate steps, and installed to `bin/` | `false` | forbidden |
+| `external` | program name `[A-Za-z0-9_.+-]+` | Not built. The program is looked up in the request's named `tools` root, never on PATH. That root is identified by the content digest of its whole tree, which enters the key of every step that runs the tool. `sources` and `uses` must be absent (`conflicting-keys`), and canonical fills them as `[]`. The scripts and modules the program reads are declared step `inputs`: the step sees only those, so an undeclared import fails rather than going unkeyed. This is the route for Python, Meson and NASM | absent | forbidden |
+
+- In `mir-program`, the image is `mir-<program>` when the tool is named after its program, else `mir-<program>-<tool>`. A tool referenced by a step needs a source for `x86_64-linux` (`tool-not-host-buildable`, layer 3).
+- Canonical keys, packages: `defines`, `export`, `external` (if written), `kind`, `link`, `link_words`, `name`, `sources`, `uses`, `when` (if written).
+- Canonical keys, `mir-program`: `kind`, `name`, `sources`, `uses`.
+
+**`test`** (one test program)
+
+| Key | Type | Meaning | Default | `mir-program` |
+|---|---|---|---|---|
+| `data` | conditioned file entries | Files read at run time, delivered under their manifest-relative paths in the folder `MIR_TEST_DATA` names (boot-test-data). Not under `include/` | `[]` | admitted; paths only; default `[]` |
+| `program` | reference to a tool or executable | Run that program instead of building one. Then `sources` and `uses` are absent (`conflicting-keys`) | absent | forbidden |
+| `runner` | name | Every test of one runner group is linked into one runner image, which dispatches on its first argument; MIR.Link renames each test's `main` | absent | forbidden |
+| `runs` | inline tables `{ name, args, env, labels, timeout, when }` | One run each, in order | `[{}]` | forbidden |
+
+- Run defaults: `name` `""`, `args` `[]`, `env` `{}`, `labels` `[]`, `timeout` `60` (seconds, 1 to 3,600; the owner's one-minute test rule).
+- Canonical run: `{"args":[],"env":{},"labels":[],"name":"","timeout":60}`, with `when` if written.
+- Run names are distinct within a test that has more than one run. A run's id is `<package>.<test>`, or `<package>.<test>/<run>`.
+- The request maps labels to wrappers (for example xvfb on a Linux host).
+- In `mir-program` a test is MANIFEST.md 2.4 exactly: `sources`, `uses` and `data`. The filter, regeneration and `--env` values (for example `MIR_SIMD`) are request options of `seedbuild test`.
+- Canonical keys, packages: `data`, `defines`, `kind`, `link`, `link_words`, `name`, `program` and `runner` (if written), `runs`, `sources`, `uses`, `when` (if written).
+- Canonical keys, `mir-program`: `data`, `kind`, `name`, `sources`, `uses`.
+
+**`test_set`** (a directory of test programs; packages only)
+
+| Key | Type | Meaning | Default |
+|---|---|---|---|
+| `tree` | path of a directory | Each compiled file beneath it is one test program. Its name is its tree-relative path without extension, with `/`, `-` and `.` mapped to `_`; it must be a name (`bad-derived-name`, layer 3) and unique (`test-name-collision`, layer 3). Its id is `<package>.<set>.<derived>` | `tests/<name>` |
+| `sources` | file entries | helper sources compiled once and linked into every program of the set | `[]` |
+| `uses`, `defines`, `data`, `link`, `link_words`, `runner`, `runs`, `when` | as for `test` | apply to every program of the set | as for `test` |
+
+Canonical keys: `data`, `defines`, `kind`, `link`, `link_words`, `name`, `runner` (if written), `runs`, `sources`, `tree`, `uses`, `when` (if written).
+
+**`generate`** (a step: a generator run or a custom action). It has no `when`, because outputs are independent of the target (MANIFEST.md 2.3).
+
+| Key | Type | Meaning | Default | `mir-program` |
+|---|---|---|---|---|
+| `tool` | reference to a `tool` | A tool of this package, of a workspace member, or exported by a dependency. In `mir-program`: a tool declared earlier, a tool of an admitted parent program (`<program>.<tool>`), or `@epochs` | required | admitted |
+| `args` | words | Literals, first in the argument vector | `[]` | admitted |
+| `inputs` | unconditioned file entries: paths, trees, or `{ generated, output }` of an earlier step | Declared inputs, each at most once (`duplicate-path`). The step sees nothing else | `[]` | admitted; literal paths of the program's folder only, never generated files |
+| `outputs` | `"name"` or `{ name, role }`, at least one | Unique across all steps of the package (`duplicate-output`) | required | admitted; strings only; roles from the extension |
+
+Canonical keys: `args`, `inputs`, `kind`, `name`, `outputs`, `tool`. Canonical output: `{"name":..,"role":..}`.
+
+### 3.10 Generate steps: roles, ownership, protocol
+
+**Roles.** A role not written comes from the extension:
+
+| Role | Meaning | Default for |
+|---|---|---|
+| `source` | compiled at the owner's `{ generated = step }` entry, in output order | `.c` `.cpp` `.cc` `.cxx` `.cppm` `.S` `.s` |
+| `header` | a public header of an owning library; for any other owner, a header visible only to the owner's sources | `.h` `.hpp` `.hh` `.hxx` |
+| `private` | an include file visible only to the owner's sources | `.inc` |
+| `archive` | a foreign-built static library linked into every image of the owner's closure | `.a` `.lib` |
+| `exports` | an export list, named by a shared library's `exports` | none; written explicitly |
+| `data` | a file for `data`, `install.files` or a later step's `inputs` | every other extension |
+| `fragment` | a description fragment (section 6.2) | none; written explicitly |
+
+`mir-program` admits only `source` and `header`, by extension (MANIFEST.md 2.3).
+
+**Ownership:**
+- A step's owner is the single target whose `sources` holds the whole-step entry `{ generated = "<step>" }`. A second such entry anywhere is `step-owned-twice`.
+- The owner receives the step's `source`, `header`, `private` and `archive` outputs.
+- A step with no owner is *free*. Its outputs can be named only by single-output references (`data`, `exports`, `inputs`, `install.files`) or by a splice point. A free step with a `source`, `header`, `private` or `archive` output is `unowned-output`.
+- A step with a `fragment` output has exactly that one output (`bad-value`) and is always free.
+- In `mir-program`, every step has an owner, a library, and its entry stands at the position of MANIFEST.md's `generate` record. This is how a header-only module that generates headers is written: its `sources` holds only the whole-step entry.
+
+**Include names of generated headers.** A generated header's include name is `<prefix>/<output>`, where the prefix is:
+- `mir/<program>` in `mir-program`;
+- `<package>` for an owner named after its package;
+- otherwise `<package>/<owner>`.
+
+It differs from every declared header's include name (`include-name-collision`).
+
+**Protocol.** Seedbuild and MIR.Build use the same protocol (MANIFEST.md 3.4):
+
+1. **Tool build.** The tool is built for the host (section 3.4).
+2. **Folder.** The step runs in a fresh, empty folder, `OUT/gen-work/<program>.<module>.<k>/` in `mir-program`, or `OUT/gen-work/<package>.<step>/` in a package. The folder holds each input as a symbolic link at its manifest-relative path. A generated input is linked at `gen/<step>/<output>`.
+3. **Command.** The argument vector is `<tool> <literals...> --in <inputs...> --out <outputs...>`. Inputs are manifest-relative paths; outputs are bare names. A tree input contributes its expanded files, in order.
+4. **Environment.** The environment is `PATH=/usr/bin:/bin` only.
+5. **Success.** The exit status is 0, every declared output then exists as a regular file, and there is no other new file. Otherwise the error is `generate-failed`, `generate-output-missing` or `generate-output-extra`.
+6. **Key.** The step's key covers the tool's identity (the built image's digest, or the external program plus the `tools` root digest), the argument words after the tool, and the inputs' digests, including the listings of tree inputs.
+7. **Placement.** Outputs are produced once per build and serve every tree. They go under `OUT/gen/<program>/` (MANIFEST.md 3.4's layout) or `OUT/gen/<package>/<step>/`. Generated files are never committed.
+
+**`@epochs`** (`mir-program` only) is the builder itself, as in MANIFEST.md 3.4. Its step has:
+- exactly one literal, a decimal from 0 to 255 (`bad-epochs-step`);
+- no input;
+- exactly two outputs, one `.hpp` and one `.cpp`.
+
+In a package, `tool = "@epochs"` is `bad-value`.
+
+### 3.11 Install and export
+
+**Conventional installed layout.** For packages:
+- the archive or image of every exported library, and of every library in its link closure, goes to `lib/`. On Windows a `.dll` goes to `bin/` and its import library to `lib/`;
+- public headers go to `include/` at their include names;
+- exported tools, and executables with `install = true`, go to `bin/`;
+- the export distillate goes to `lib/mir/<package>.json`. It is canonical JSON written by MIR.Build: each exported target, with its usage requirements (include names, public defines, link texts and words, system libraries), its product paths and the package's feature values. Another repository's MIR.Build reads it with the strict parser. It replaces CMake package configs and GUI.Forms's test-cache description.
+
+**`[[install]]`** places further files. Each rule is applied in order:
+
+| Key | Type | Meaning | Default |
+|---|---|---|---|
+| `to` | path of a directory under the install prefix | where the files go | required |
+| `files` | unconditioned file entries | A path goes to `<to>/<file name>`. A tree goes to `<to>/<path below the tree>`. A single-output reference goes to `<to>/<output>` | required, non-empty |
+| `when` | condition | the rule applies only where it holds | absent |
+
+Canonical: `{"files":[..],"to":..}` (+`when`). Two rules placing one destination is `install-collision` (layer 3).
+
+### 3.12 The `mir-program` kind: MIR's thirty programs
+
+`kind = "mir-program"` restricts the schema to the model of MANIFEST.md version 2. Anything else is `mir-program-forbids` at its key or entry. What it admits:
+
+| Part | Admitted |
+|---|---|
+| Sections | `format`, `package`, `target` |
+| Target kinds | `library` (a module), `test`, `tool`, `generate` |
+| `library` keys | `kind`, `name`, `headers`, `sources`, `link`, `link_words`, `uses` |
+| `test` keys | `kind`, `name`, `sources`, `uses`, `data` |
+| `tool` keys | `kind`, `name`, `sources`, `uses` |
+| `generate` keys | `kind`, `name`, `tool`, `args`, `inputs`, `outputs` |
+| Entries | path entries and whole-step entries only; `uses` as strings; outputs as strings |
+| Conditions | `os` and `arch`, single strings, on `sources`, `link` and `link_words` entries only |
+| Conventions | none: every list is explicit, and an absent list is `[]` |
+
+Further rules:
+- Every header path begins `include/mir/<program>/`.
+- A `sources`, `link` or `data` path beginning `include/` is `source-in-include`.
+- A module holds at least one header, source or whole-step entry; a test holds at least one source and at least one use; a tool holds at least one source (`empty-target`).
+- Every generate step has exactly one owner, a library (`unowned-output`, `step-owned-twice`).
+
+**The program table stays in the builder.** Seedbuild holds the plan's table of programs and admitted parents compiled in, and `--table <file>` replaces it in tests of seedbuild only (MANIFEST.md 3.1). MIR.Build holds the same table compiled in. No manifest can widen the lower triangle.
+
+**From JSON to the model.** Validation, views, commands, keys, archives, images, tests and epochs (MANIFEST.md 3.1–3.7) work from the model, which is read from the canonical JSON as follows:
+
+| Canonical JSON | Model (MANIFEST.md 2) |
+|---|---|
+| `package.name` | the program name |
+| an element of `target` of kind `library`, `test` or `tool` | a block of kind module, test or tool, in array order |
+| an element of kind `generate` | no block. It is the `generate` record of its owner, at its entry's position |
+| `{"ref":r}` in a library's `uses` | a `parent` record |
+| `{"ref":r}` in a test's or tool's `uses` | a `uses` record |
+| `headers`, `sources`, `link`, `link_words`, `data` entries | `header`, `source`, `link`, `link-word` and `data` records, with the `when` values as the record's condition |
+
+**Record order of a block**, which MANIFEST.md 3.7 digests as "each record in order", is fixed:
+1. its `header` records, in array order;
+2. its `sources` entries in array order, each whole-step entry giving the step's `generate` record at that position;
+3. its `link` records;
+4. its `link-word` records;
+5. its `parent` or `uses` records;
+6. its `data` records.
+
+The record count is the total, generate records included. A `generate` record's literals, inputs, outputs and tool are those of its step. Step names do not enter the model, so they enter no epoch.
+
+### 3.13 Conventions: what an absent key means (packages only)
+
+Convention fills keys of declared targets and never declares a target. Writing a key replaces its default entirely.
+
+| Kind | `sources` default | `headers` default |
+|---|---|---|
+| library named after its package | `[{"tree":"src"}]` | `[{"tree":"include/<package>"}]` |
+| other library | `[{"tree":"src/<name>"}]` | `[{"tree":"include/<package>/<name>"}]` |
+| executable named after its package / other | `[{"tree":"src"}]` / `[{"tree":"src/<name>"}]` | — |
+| tool, not external | `[{"tree":"tools/<name>"}]` | — |
+| external tool | `[]` | — |
+| test without `program` | `[{"tree":"tests/<name>"}]` | — |
+| test with `program` | `[]` | — |
+| test_set | `[]`; its `tree` defaults to `tests/<name>` | — |
+
+- A conventional tree whose directory is absent counts as empty.
+- A written tree whose directory is absent is `path-missing`.
+- A target whose sources and headers resolve to nothing on every target is `empty-target` (layer 3).
+
+The remaining defaults are in the tables of 3.3–3.11.
+
+### 3.14 Schema checking order and errors
+
+The first error wins. Its position is the first byte of the offending key or value. For `missing-key` it is the first byte of the enclosing header (`[`/`[[`) or inline table (`{`), and 1:1 for the root. The keypath is written as in `target[3].sources[5].when.os` or `dependencies.gui_forms.git`, with array indices from 0. Both readers embed this order.
+
+**P0, local checks.** P0 walks the plain tree with an explicit stack.
+
+| Step | Where | Check, in order |
+|---|---|---|
+| 0.1 | root | Neither `package` nor `workspace`: `missing-key` (`package`, 1:1). Both: `conflicting-keys` at the later header |
+| 0.2 | `package.kind` | `wrong-type`; then `bad-value` |
+| 0.3 | the seed reader only | `kind` is not `mir-program`, or the manifest is a workspace: `unsupported-kind` at the value or at `[workspace]`. This is a capability refusal, and the seed reads no further |
+| 1 | root sections, in document order | `unknown-section`; `mir-program-forbids` |
+| 2 | in each table or inline table, its keys in document order, except that a target's `kind` is checked first (`missing-key` at the header when absent, then `wrong-type`, then `bad-value` or `mir-program-forbids`) | C1 to C4 for each key, then C5 to C7 for the table |
+| C1 | key | `unknown-key`, or `mir-program-forbids` |
+| C2 | value | `wrong-type`, including which entry forms a list admits at that place |
+| C3 | value | `bad-name`, `reserved-name`, `bad-path`, `bad-extension`, `bad-value`, `bad-condition`, `duplicate-value` |
+| C4 | children | the same checks, in document order |
+| C5 | table | `missing-key`, for the required keys in bytewise order |
+| C6 | table | `conflicting-keys` |
+| C7 | table, by its kind | `link-without-os`, `header-outside-interface`, `source-in-include`, `bad-epochs-step`, `empty-target` (`mir-program`), `count-limit` |
+
+P1 runs only when P0 passes.
+
+**P1, package-wide checks.**
+
+| Step | Check |
+|---|---|
+| 1 | `duplicate-name`: each target in array order against all earlier ones; then profile names; then dependency and member names |
+| 2 | Each element of `profile`, then each dependency, then each target in array order, then each install entry. Within an element, keys in canonical order and entries in array order: references (`unknown-reference`, `declared-later`, `wrong-kind`, `self-reference`, `duplicate-reference`, `qualified-own-package`), then `unknown-feature`, `unknown-dependency`, `unknown-step`, `step-owned-twice` |
+| 3 | Each step in array order: `unowned-output`, `duplicate-output`, `include-name-collision` |
+| 4 | `duplicate-path` and `path-case-collision`: each literal path in `sources`, `headers`, `link` and `data`, compared with every earlier one under ASCII case folding, reported at the later one |
+| 5 | `canonical-too-large` |
+
+Features and targets of other packages are unknown to the reader. A dependency feature named in a profile, or a qualified reference to another package, is checked in layer 3.
+
+**Reader errors** (syntax classes are in 1.5):
+
+| Class | Name | Meaning |
+|---|---|---|
+| capability | `unsupported-format` | a format number this reader does not implement |
+| capability | `unsupported-kind` | the seed reader meets a kind other than `mir-program` |
+| schema | `unknown-section` | a root name the schema does not define |
+| schema | `unknown-key` | a key not admitted for its table and kind |
+| schema | `mir-program-forbids` | a construct admitted in format 1 but not in `mir-program`. The seed embeds the name of every key of format 1, so it gives this rather than `unknown-key` |
+| schema | `wrong-type` | a value of the wrong type or entry form |
+| schema | `missing-key` | a required key is absent |
+| schema | `conflicting-keys` | mutually exclusive keys or sections are both present |
+| schema | `bad-name`, `reserved-name` | a name breaks 3.1, or is reserved |
+| schema | `bad-path` | a path or output name breaks 3.1 |
+| schema | `bad-extension` | an extension its position or role does not admit |
+| schema | `bad-value` | outside an enumeration or range; a malformed URL, revision, define or word; a literal `--in`/`--out`; a feature default not among its values |
+| schema | `bad-condition` | an unknown slot, a value outside its vocabulary, an empty `when` or set, or in `mir-program` an array value |
+| schema | `duplicate-value` | a repeat in a condition set, `labels`, `values` or `members` |
+| schema | `link-without-os` | a `.tbd` without exactly `os = macos`, or a `.def` without exactly `os = windows` |
+| schema | `header-outside-interface` | a header outside `include/`, or outside `include/mir/<program>/` in `mir-program` |
+| schema | `source-in-include` | a source, link or data path under `include/` |
+| schema | `bad-epochs-step` | an `@epochs` step that breaks 3.10 |
+| schema | `empty-target` | a `mir-program` target lacks what 3.12 requires |
+| schema | `count-limit` | a schema count of 1.4 is exceeded |
+| reference | `duplicate-name` | two targets, profiles, dependencies or members share a name |
+| reference | `unknown-reference` | a reference names nothing in this package |
+| reference | `declared-later` | a reference names a target declared after its user |
+| reference | `wrong-kind` | `uses` names a non-library; `tool` names a non-tool; `program` names neither a tool nor an executable |
+| reference | `self-reference` | a target names itself |
+| reference | `duplicate-reference` | one list names the same target twice |
+| reference | `qualified-own-package` | a reference qualified by the manifest's own name |
+| reference | `unknown-feature` | a condition or profile names an own feature that is not declared |
+| reference | `unknown-dependency` | a qualifier, or a profile's `dependencies` key, is neither a dependency nor a member |
+| reference | `unknown-step` | `generated` or `fragment` names no step, or `output` names no output of that step |
+| reference | `step-owned-twice` | two whole-step entries name one step |
+| reference | `unowned-output` | a free step has an output that needs an owner, or a `mir-program` step has no owner |
+| reference | `duplicate-output` | two steps declare one output |
+| reference | `include-name-collision` | a generated header's include name equals a declared header's |
+| reference | `duplicate-path`, `path-case-collision` | a literal path declared twice, or two paths or include names equal under ASCII case folding |
+| limit | `canonical-too-large` | the canonical bytes would exceed 16 MiB |
+| canonical | `not-canonical` | a lock, fragment or distillate not in the form of 2.3 |
+
+### 3.15 Layer 3: engine checks
+
+These need the file system, other manifests or the request. They are found from the JSON after reading. They are reported all at once, as `<manifest>:<line>:<column>: <name>: <keypath>`, ordered by program number or package order and then position. Line and column come from the reader's side table. An error about a defaulted value is placed at its target's `[[target]]` header.
+
+| Group | Names |
+|---|---|
+| MANIFEST.md's file-system checks, applied to written and conventional paths and trees | `manifest-missing` (now `mir/<program>/mir.toml`), `path-missing`, `path-not-regular`, `path-through-link` |
+| MANIFEST.md's program checks | `program-folder-mismatch`, `unknown-program`, `program-not-parent`, `parent-program-invalid`, `parents-missing` |
+| MANIFEST.md's graph checks | `cycle` (Kahn's algorithm, naming the remainder), `tool-depends-on-user`, `tool-not-host-buildable` |
+| Packages | `package-cycle`, `not-exported`, `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision` |
+| Fragments | `fragment-name-collision`, `fragment-invalid`, `wave-limit` |
+| Lock | `lock-missing`, `lock-stale`, `lock-seal`, `lock-mismatch`, `revision-conflict`, `lock-limit` |
+| Build, as MANIFEST.md 4 | `unsupported-target`, `empty-for-target`, `compile-failed`, `outside-view`, `generate-failed`, `generate-output-missing`, `generate-output-extra`, `archive-failed`, `import-library-failed`, `link-failed`, `test-failed`, and the new `test-timeout` |
+
+## 4. The lock: `mir-lock.json`
+
+**Place.** The lock is `mir-lock.json` beside the root manifest of a request (the workspace root, or a lone package's folder), and it is committed. A request with no dependencies needs none. MIR's programs have no lock: their parents come from `~/mir/main/` at the commit that `mirror --main` records (boot-parent-revision). `seed.lock`, `witness.lock` and `mir.lock` remain compiler locks in their own format.
+
+**JSON.** The lock is canonical JSON on one line:
+
+```json
+{"lock":{"declared":"<64 hex>","format":1,"repositories":[{"manifests":{"<package>":"<64 hex>"},"requested":{"branch":"main"},"rev":"<40 or 64 hex>","url":"<normalized url>"}]},"seal":"<64 hex>"}
+```
+
+| Field | Meaning |
+|---|---|
+| `declared` | BLAKE3-256 of the canonical JSON array of the normalized `dependencies` objects of the root manifest, then of each member, in member order |
+| `repositories` | every repository of the closure exactly once, sorted by `url` |
+| `requested` | the governing declaration's `branch`, `tag` or `rev` |
+| `rev` | the pinned commit, full and lower-case |
+| `manifests` | the manifest identity (2.6) of each package used from that repository at `rev` |
+| `seal` | BLAKE3-256 of the canonical bytes of the `lock` value; a matching seal shows the file is complete as written |
+
+**What it pins.** The lock pins revisions only:
+- not the compiler, because every answer is already keyed by the compiler's identity, and a compiler pin would make every MIR release a commit in every repository (the lockstep that baseline failure 9 records);
+- not layers, because a layer's answers validate themselves by their keys. Where layers come from is a request option (`--layer <dir or file>`).
+
+**Writing.** Only `mir lock` and `mir lock --update <name>...` write the lock; a build never does. They work iteratively over a worklist of declarations, in breadth-first declaration order, bounded at 1,024 repositories:
+
+1. Normalize each URL (3.5).
+2. A repository that the root or a member declares takes that declaration for the whole closure. This is the override.
+3. Any other repository takes the revision recorded in its declaring dependency's own `mir-lock.json`, at the revision pinned for that dependency, so that an application builds with the stx that GUI.Forms was built and cached with. Two such pins that differ are `revision-conflict`. The message names both repositories that declare it, and the cure is a root declaration.
+4. Resolve a `branch` or `tag` with Git, unless the entry is already locked with an equal declaration and is not being updated.
+5. Fetch each needed manifest at its revision, read it, and record its identity. The manifest's own dependencies continue the walk.
+6. Write the lock to a temporary sibling and rename it into place.
+
+**Reading.** Every build reads the lock with the strict parser and checks it in this order:
+1. `not-canonical`;
+2. the seal (`lock-seal`);
+3. `declared` against the current declarations, and every reached repository present with no entry extra (`lock-stale`);
+4. after each fetch by `rev`, the manifest identity (`lock-mismatch`).
+
+A missing lock where dependencies exist is `lock-missing`. A build never resolves a revision itself, so the same tree and lock give the same packages on every host.
+
+## 5. Deliberately absent
+
+Nobody adds these by accident. Each needs a new format number and a ruling.
+
+- Variables, interpolation, includes of other manifests, inheritance of keys from a workspace, functions, macros, loops, arithmetic.
+- Globs, wildcards and regular expressions. A `tree` names a directory, not a pattern.
+- Negation, disjunction across slots, comparisons, version predicates, named conditions, and conditions on the build machine, the environment, `opt` or `debug`. What a target contains never depends on the optimization tier or the debug policy.
+- Feature implications and feature unification.
+- Raw compile words, per-source or directory-scoped options, include directories other than declared headers, language or standard selection, toolchain files, sysroot and SDK selection, link launchers, rule-template overrides. Every compile word is engine policy derived from slots. Float discipline is unrepresentable rather than checked (census construct 4). A need such as vendored code's warning exception (stx_skia, the codecs) is met by registering a slot in MIR.Driver and MIR.Base and adding its key in a new format, never by a word in a manifest.
+- Configure-time probes, try-compile and compiler detection. Targets are declared and never detected (plan rule 6).
+- Version numbers, version requirements, a registry, a package manager, semver resolution, path dependencies, optional dependencies (use `when`), dev or build dependency tables (use `uses` and tools).
+- Private (non-transitive) uses. Every use is transitive, as MIR parents are.
+- Nested configure-time builds, ExternalProject and FetchContent. They are replaced by dependencies and tools; foreign build systems run only as `external` tools in steps.
+- Precompiled headers, object libraries and unity builds. Objects are shared answers in the database.
+- Post-build commands, phony always-run targets, install scripts, permissions and symbolic links in installed layouts.
+- Test fixtures, ordering between tests, setup and teardown, and per-test wrappers.
+- Windows resources (`.rc`), Objective-C and Objective-C++ (`.m`, `.mm`), macOS bundle descriptions, and code signing.
+- Any read of the environment, the clock or the network by a description. Steps have no network.
+- `null`, floats, dates, literal and multi-line strings, quoted and dotted keys and headers, nested arrays, and multi-line inline tables.
+- Compiler, toolchain and layer pins in the lock.
+
+## 6. The one rule, and fragments
+
+### 6.1 The rule
+
+A need the manifest cannot express is met by a host tool: a `tool` target of the package, of a member or of a dependency, or an `external` tool. It runs in a `generate` step over declared inputs and writes declared outputs, which are either:
+1. **Code joined to the step's owner.** A configuration header replaces a probe or a flag; a generated table replaces a computed list; embedded records replace `cmake -P` embedding. Or:
+2. **A description fragment**, an output of role `fragment` (6.2).
+
+Nothing else extends a description. The schema grows only by a format number.
+
+### 6.2 Fragments
+
+A fragment is JSON in the syntax of 2.3, read by the strict parser:
+
+```json
+{"data":{"<target>":[<file entries>]},"format":1,"sources":{"<target>":[<file entries>]},"target":[<target elements>]}
+```
+
+Every member except `format` is optional. A producer writes the plain form (shorthands admitted, defaults not filled), serialized with sorted keys and no whitespace. The consumer checks it against the package schema and normalizes it. A producer therefore needs only a sorted, compact JSON writer, not this specification's defaults.
+
+| Rule | Statement |
+|---|---|
+| What it fills | `sources` and `data` fill splice points. A manifest entry `{ fragment = "<step>" }` in that target's list is replaced, at its position, by the given entries; an unfilled splice point contributes nothing. A fragment may name only targets that hold a splice point for its own step |
+| What it adds | `target` appends new elements of kinds `library`, `executable`, `tool`, `test`, `test_set` and `generate`, after the manifest's own, wave by wave. Their names are new to the package (`fragment-name-collision`) |
+| What it may reference | Fragment targets may reference manifest targets and earlier fragment targets. A manifest target reaches a fragment's products only through a splice point |
+| What it may not do | Change an existing target, or add a dependency, feature, profile, install rule or lock entry |
+| Errors | A schema error in a fragment is `fragment-invalid: <step>/<output>:1:<column>: <class>: <keypath>` |
+| Waves | A fragment target's own fragment steps run in the next wave, at most 8 waves (`wave-limit`) |
+| `mir-program` | admits no fragments: the seed builder has no waves |
+
+Every effect a fragment can have is visible at a named place in the manifest: a splice point, or the step that writes it.
+
+## 7. Worked examples
+
+**Display convention.** Each canonical document below is shown with line breaks between tokens. Removing every LF byte gives the exact canonical bytes, because no canonical string contains LF. The bytes were derived by hand from this specification. The first reader must regenerate them and the conformance corpus must record its output. Identities were not computed.
+
+### 7.1 MIR.Core: `mir/core/mir.toml`, converted from today's `mir/core/mir.manifest` by section 9
+
+The converter copies comments byte for byte, so the first comment still says "version 1" and needs one hand edit.
+
+```toml
+format = 1
+
+[package]
+name = "core"
+kind = "mir-program"
+
+# MIR.Core (notes: planning/briefs/core.md), in the format of mir/boot/MANIFEST.md version 1.
+# Modules in inheritance order; a module includes only the headers of its declared parents.
+# tools/observe_os.c, tools/float_oracle.c and tools/text_oracle.c are compiled with a vendor's
+# headers on that vendor's system by the integrator and are not built from here.
+# Modules still being written (number, context) join when they merge; tools/check_baseline.py
+# runs on the build host over the objects of a build.
+
+[[target]]
+kind = "library"
+name = "base"
+headers = ["include/mir/core/base.hpp"]
+sources = ["src/base.cpp", "src/base_runtime.cpp"]
+
+[[target]]
+kind = "library"
+name = "os"
+headers = [
+  "include/mir/core/os.hpp",
+  "include/mir/core/os_facts_linux_x86_64.hpp",
+  "include/mir/core/os_facts_linux_aarch64.hpp",
+  "include/mir/core/os_facts_macos_x86_64.hpp",
+  "include/mir/core/os_facts_macos_aarch64.hpp",
+  "include/mir/core/os_facts_windows_x86_64.hpp",
+  "include/mir/core/os_facts_windows_aarch64.hpp",
+]
+sources = [
+  "src/os_foreign_posix.hpp",
+  "src/os_foreign_linux.hpp",
+  "src/os_foreign_macos.hpp",
+  "src/os_foreign_windows.hpp",
+  "src/os_posix.cpp",
+  { path = "src/os_linux.cpp", when = { os = "linux" } },
+  { path = "src/os_macos.cpp", when = { os = "macos" } },
+  { path = "src/os_windows.cpp", when = { os = "windows" } },
+  { path = "src/os_windows_chkstk_x86_64.S", when = { os = "windows", arch = "x86_64" } },
+  { path = "src/os_windows_chkstk_aarch64.S", when = { os = "windows", arch = "aarch64" } },
+]
+link = [
+  { path = "os_link_macos.tbd", when = { os = "macos" } },
+  { path = "os_link_windows_kernel32.def", when = { os = "windows" } },
+  { path = "os_link_windows_ntdll.def", when = { os = "windows" } },
+]
+link_words = [
+  { word = "-nostdlib", when = { os = "macos" } },
+  { word = "-nostdlib", when = { os = "windows" } },
+  { word = "-Wl,/entry:mir_entry", when = { os = "windows" } },
+  { word = "-Wl,/subsystem:console", when = { os = "windows" } },
+]
+uses = ["base"]
+
+[[target]]
+kind = "library"
+name = "memory"
+headers = ["include/mir/core/memory.hpp"]
+sources = ["src/memory.cpp"]
+uses = ["base", "os"]
+
+[[target]]
+kind = "library"
+name = "containers"
+headers = ["include/mir/core/containers.hpp"]
+sources = ["src/containers.cpp"]
+uses = ["base", "memory"]
+
+[[target]]
+kind = "library"
+name = "text"
+headers = ["include/mir/core/text.hpp"]
+sources = ["src/text.cpp"]
+uses = ["base"]
+
+[[target]]
+kind = "library"
+name = "simd"
+headers = ["include/mir/core/simd.hpp", "include/mir/core/simd_tiers.hpp"]
+sources = [
+  "src/simd.cpp",
+  { path = "src/simd_avx2.cpp", when = { arch = "x86_64" } },
+  { path = "src/simd_x86_64.S", when = { arch = "x86_64" } },
+]
+uses = ["base", "os"]
+
+[[target]]
+kind = "library"
+name = "hash"
+headers = ["include/mir/core/hash.hpp"]
+sources = [
+  "src/hash_blake3.hpp",
+  "src/hash.cpp",
+  { path = "src/hash_avx2.cpp", when = { arch = "x86_64" } },
+]
+uses = ["base", "simd"]
+
+[[target]]
+kind = "library"
+name = "finding"
+headers = ["include/mir/core/finding.hpp"]
+uses = ["base", "memory", "containers", "hash"]
+
+[[target]]
+kind = "library"
+name = "thread"
+headers = ["include/mir/core/thread.hpp"]
+sources = ["src/thread.cpp"]
+uses = ["base", "os", "memory"]
+
+[[target]]
+kind = "library"
+name = "cli"
+headers = ["include/mir/core/cli.hpp"]
+sources = ["src/cli.cpp"]
+uses = ["base", "os", "memory", "containers", "text"]
+
+[[target]]
+kind = "library"
+name = "test"
+headers = ["include/mir/core/test.hpp"]
+sources = ["src/test.cpp", "src/test_generator.cpp", "src/test_golden.cpp"]
+uses = ["base", "os", "memory", "containers", "text"]
+
+[[target]]
+kind = "test"
+name = "all"
+sources = [
+  "tests/all.cpp",
+  "tests/base_test.cpp",
+  "tests/os_test.cpp",
+  "tests/memory_test.cpp",
+  "tests/containers_test.cpp",
+  "tests/text_test.cpp",
+  "tests/simd_test.cpp",
+  "tests/hash_test.cpp",
+  "tests/hash_vectors.cpp",
+  "tests/thread_test.cpp",
+  "tests/cli_test.cpp",
+  "tests/test_test.cpp",
+]
+uses = [
+  "base",
+  "os",
+  "memory",
+  "containers",
+  "text",
+  "simd",
+  "hash",
+  "finding",
+  "thread",
+  "cli",
+  "test",
+]
+
+[[target]]
+kind = "tool"
+name = "core"
+sources = [
+  "tools/commands.hpp",
+  "tools/main.cpp",
+  "tools/command_base.cpp",
+  "tools/command_os.cpp",
+  "tools/command_memory.cpp",
+  "tools/command_containers.cpp",
+  "tools/command_text.cpp",
+  "tools/command_simd.cpp",
+  "tools/command_hash.cpp",
+  "tools/command_test.cpp",
+]
+uses = [
+  "base",
+  "os",
+  "memory",
+  "containers",
+  "text",
+  "simd",
+  "hash",
+  "finding",
+  "thread",
+  "cli",
+  "test",
+]
+```
+
+Canonical JSON:
+
+```
+{"format":1,"package":{"kind":"mir-program","name":"core"},"target":[
+{"headers":[{"path":"include/mir/core/base.hpp"}],"kind":"library","link":[],"link_words":[],"name":"base","sources":[{"path":"src/base.cpp"},{"path":"src/base_runtime.cpp"}],"uses":[]},
+{"headers":[
+{"path":"include/mir/core/os.hpp"},
+{"path":"include/mir/core/os_facts_linux_x86_64.hpp"},
+{"path":"include/mir/core/os_facts_linux_aarch64.hpp"},
+{"path":"include/mir/core/os_facts_macos_x86_64.hpp"},
+{"path":"include/mir/core/os_facts_macos_aarch64.hpp"},
+{"path":"include/mir/core/os_facts_windows_x86_64.hpp"},
+{"path":"include/mir/core/os_facts_windows_aarch64.hpp"}],"kind":"library","link":[
+{"path":"os_link_macos.tbd","when":{"os":["macos"]}},
+{"path":"os_link_windows_kernel32.def","when":{"os":["windows"]}},
+{"path":"os_link_windows_ntdll.def","when":{"os":["windows"]}}],"link_words":[
+{"when":{"os":["macos"]},"word":"-nostdlib"},
+{"when":{"os":["windows"]},"word":"-nostdlib"},
+{"when":{"os":["windows"]},"word":"-Wl,/entry:mir_entry"},
+{"when":{"os":["windows"]},"word":"-Wl,/subsystem:console"}],"name":"os","sources":[
+{"path":"src/os_foreign_posix.hpp"},
+{"path":"src/os_foreign_linux.hpp"},
+{"path":"src/os_foreign_macos.hpp"},
+{"path":"src/os_foreign_windows.hpp"},
+{"path":"src/os_posix.cpp"},
+{"path":"src/os_linux.cpp","when":{"os":["linux"]}},
+{"path":"src/os_macos.cpp","when":{"os":["macos"]}},
+{"path":"src/os_windows.cpp","when":{"os":["windows"]}},
+{"path":"src/os_windows_chkstk_x86_64.S","when":{"arch":["x86_64"],"os":["windows"]}},
+{"path":"src/os_windows_chkstk_aarch64.S","when":{"arch":["aarch64"],"os":["windows"]}}],"uses":[{"ref":"base"}]},
+{"headers":[{"path":"include/mir/core/memory.hpp"}],"kind":"library","link":[],"link_words":[],"name":"memory","sources":[{"path":"src/memory.cpp"}],"uses":[{"ref":"base"},{"ref":"os"}]},
+{"headers":[{"path":"include/mir/core/containers.hpp"}],"kind":"library","link":[],"link_words":[],"name":"containers","sources":[{"path":"src/containers.cpp"}],"uses":[{"ref":"base"},{"ref":"memory"}]},
+{"headers":[{"path":"include/mir/core/text.hpp"}],"kind":"library","link":[],"link_words":[],"name":"text","sources":[{"path":"src/text.cpp"}],"uses":[{"ref":"base"}]},
+{"headers":[{"path":"include/mir/core/simd.hpp"},{"path":"include/mir/core/simd_tiers.hpp"}],"kind":"library","link":[],"link_words":[],"name":"simd","sources":[
+{"path":"src/simd.cpp"},
+{"path":"src/simd_avx2.cpp","when":{"arch":["x86_64"]}},
+{"path":"src/simd_x86_64.S","when":{"arch":["x86_64"]}}],"uses":[{"ref":"base"},{"ref":"os"}]},
+{"headers":[{"path":"include/mir/core/hash.hpp"}],"kind":"library","link":[],"link_words":[],"name":"hash","sources":[
+{"path":"src/hash_blake3.hpp"},
+{"path":"src/hash.cpp"},
+{"path":"src/hash_avx2.cpp","when":{"arch":["x86_64"]}}],"uses":[{"ref":"base"},{"ref":"simd"}]},
+{"headers":[{"path":"include/mir/core/finding.hpp"}],"kind":"library","link":[],"link_words":[],"name":"finding","sources":[],"uses":[{"ref":"base"},{"ref":"memory"},{"ref":"containers"},{"ref":"hash"}]},
+{"headers":[{"path":"include/mir/core/thread.hpp"}],"kind":"library","link":[],"link_words":[],"name":"thread","sources":[{"path":"src/thread.cpp"}],"uses":[{"ref":"base"},{"ref":"os"},{"ref":"memory"}]},
+{"headers":[{"path":"include/mir/core/cli.hpp"}],"kind":"library","link":[],"link_words":[],"name":"cli","sources":[{"path":"src/cli.cpp"}],"uses":[{"ref":"base"},{"ref":"os"},{"ref":"memory"},{"ref":"containers"},{"ref":"text"}]},
+{"headers":[{"path":"include/mir/core/test.hpp"}],"kind":"library","link":[],"link_words":[],"name":"test","sources":[{"path":"src/test.cpp"},{"path":"src/test_generator.cpp"},{"path":"src/test_golden.cpp"}],"uses":[{"ref":"base"},{"ref":"os"},{"ref":"memory"},{"ref":"containers"},{"ref":"text"}]},
+{"data":[],"kind":"test","name":"all","sources":[
+{"path":"tests/all.cpp"},
+{"path":"tests/base_test.cpp"},
+{"path":"tests/os_test.cpp"},
+{"path":"tests/memory_test.cpp"},
+{"path":"tests/containers_test.cpp"},
+{"path":"tests/text_test.cpp"},
+{"path":"tests/simd_test.cpp"},
+{"path":"tests/hash_test.cpp"},
+{"path":"tests/hash_vectors.cpp"},
+{"path":"tests/thread_test.cpp"},
+{"path":"tests/cli_test.cpp"},
+{"path":"tests/test_test.cpp"}],"uses":[{"ref":"base"},{"ref":"os"},{"ref":"memory"},{"ref":"containers"},{"ref":"text"},{"ref":"simd"},{"ref":"hash"},{"ref":"finding"},{"ref":"thread"},{"ref":"cli"},{"ref":"test"}]},
+{"kind":"tool","name":"core","sources":[
+{"path":"tools/commands.hpp"},
+{"path":"tools/main.cpp"},
+{"path":"tools/command_base.cpp"},
+{"path":"tools/command_os.cpp"},
+{"path":"tools/command_memory.cpp"},
+{"path":"tools/command_containers.cpp"},
+{"path":"tools/command_text.cpp"},
+{"path":"tools/command_simd.cpp"},
+{"path":"tools/command_hash.cpp"},
+{"path":"tools/command_test.cpp"}],"uses":[{"ref":"base"},{"ref":"os"},{"ref":"memory"},{"ref":"containers"},{"ref":"text"},{"ref":"simd"},{"ref":"hash"},{"ref":"finding"},{"ref":"thread"},{"ref":"cli"},{"ref":"test"}]}]}
+```
+
+The model is the one the line syntax gives today. Every block's records were already grouped in the order of 3.12 (headers, sources, links, link words, parents or uses), so every epoch of Core is unchanged by the conversion. The two `-nostdlib` words cannot be merged in `mir-program`, because a condition there is a single value.
+
+### 7.2 A small application on GUI.Forms
+
+The example assumes that GUI.Forms's future manifest exports a library `application` and a tool `form_compiler`, and declares a boolean feature `reference_arithmetic`. The URL is a placeholder.
+
+```toml
+format = 1
+
+# hello_forms: one window on GUI.Forms.
+
+[package]
+name = "hello_forms"
+
+[dependencies]
+gui_forms = { git = "https://git.example/gui_forms", branch = "main" }
+
+[[profile]]
+name = "shipping"
+dependencies = { gui_forms = { reference_arithmetic = false } }
+
+[[target]]
+kind = "generate"
+name = "main_window"
+tool = "gui_forms.form_compiler"
+inputs = ["forms/main_window.form"]
+outputs = ["main_window_form.hpp"]
+
+[[target]]
+kind = "executable"
+name = "hello_forms"
+sources = [{ tree = "src" }, { generated = "main_window" }]
+uses = ["gui_forms.application"]
+
+[[install]]
+to = "share/licenses/hello_forms"
+files = ["LICENSE"]
+```
+
+Canonical JSON:
+
+```
+{"dependencies":{"gui_forms":{"branch":"main","features":{},"git":"https://git.example/gui_forms","package":"gui_forms"}},"features":{},"format":1,"install":[{"files":[{"path":"LICENSE"}],"to":"share/licenses/hello_forms"}],"package":{"kind":"package","name":"hello_forms"},"profile":[{"debug":"none","dependencies":{"gui_forms":{"reference_arithmetic":false}},"features":{},"instrument":"none","name":"shipping","opt":"o2"}],"target":[
+{"args":[],"inputs":[{"path":"forms/main_window.form"}],"kind":"generate","name":"main_window","outputs":[{"name":"main_window_form.hpp","role":"header"}],"tool":"gui_forms.form_compiler"},
+{"defines":[],"install":true,"kind":"executable","link":[],"link_words":[],"name":"hello_forms","sources":[{"tree":"src"},{"generated":"main_window"}],"uses":[{"ref":"gui_forms.application"}]}]}
+```
+
+What happens:
+- `form_compiler` is built for the host from the locked GUI.Forms revision, in the same store. That replaces the census's "host tree of the same commit".
+- The step runs `form_compiler --in forms/main_window.form --out main_window_form.hpp`. Its owner is the executable, so the header is private to it and is included as `hello_forms/main_window_form.hpp`.
+- The application sees the headers and public defines of `application`'s closure and links its archives.
+- `mir-lock.json` pins `gui_forms` from `main`. stx's revision is taken from GUI.Forms's own lock at that commit. This replaces `stx.lock`, `stxlib.lock` and the four app pin formats of the baseline.
+- Prebuilt answers for that GUI.Forms revision arrive as layer files, so nothing of GUI.Forms recompiles.
+- Under `shipping`, GUI.Forms is built with reference arithmetic off. The lock is the same under every profile.
+
+### 7.3 A library with a generator step and per-platform sources
+
+```toml
+format = 1
+
+# Glyph tables: a host tool builds them from a text file; one source per system family.
+
+[package]
+name = "glyphs"
+
+[features]
+simd_kernels = true
+
+[[target]]
+kind = "tool"
+name = "table_gen"            # sources by convention: tools/table_gen/
+
+[[target]]
+kind = "generate"
+name = "tables"
+tool = "table_gen"
+args = ["--width", "16"]
+inputs = ["data/glyphs.txt"]
+outputs = ["glyph_table.cpp", "glyph_table.hpp"]
+
+[[target]]
+kind = "library"
+name = "glyphs"
+export = true
+sources = [
+  { tree = "src" },
+  { generated = "tables" },
+  { path = "platform/glyphs_windows.cpp", when = { os = "windows" } },
+  { path = "platform/glyphs_posix.cpp", when = { os = ["macos", "linux"] } },
+  { path = "platform/glyphs_avx2.cpp", when = { arch = "x86_64", features = { simd_kernels = true } } },
+]
+public_defines = ["GLYPHS_STATIC=1"]
+
+[[target]]
+kind = "test"
+name = "glyphs_test"          # sources by convention: tests/glyphs_test/
+uses = ["glyphs"]
+data = ["tests/glyphs_test/expected.txt"]
+runs = [{ labels = ["unit"], timeout = 30 }]
+```
+
+Canonical JSON:
+
+```
+{"dependencies":{},"features":{"simd_kernels":{"default":true}},"format":1,"install":[],"package":{"kind":"package","name":"glyphs"},"profile":[],"target":[
+{"defines":[],"export":false,"kind":"tool","link":[],"link_words":[],"name":"table_gen","sources":[{"tree":"tools/table_gen"}],"uses":[]},
+{"args":["--width","16"],"inputs":[{"path":"data/glyphs.txt"}],"kind":"generate","name":"tables","outputs":[{"name":"glyph_table.cpp","role":"source"},{"name":"glyph_table.hpp","role":"header"}],"tool":"table_gen"},
+{"bundle":false,"defines":[],"export":true,"headers":[{"tree":"include/glyphs"}],"kind":"library","link":[],"link_words":[],"name":"glyphs","public_defines":[{"define":"GLYPHS_STATIC=1"}],"sources":[
+{"tree":"src"},
+{"generated":"tables"},
+{"path":"platform/glyphs_windows.cpp","when":{"os":["windows"]}},
+{"path":"platform/glyphs_posix.cpp","when":{"os":["linux","macos"]}},
+{"path":"platform/glyphs_avx2.cpp","when":{"arch":["x86_64"],"features":{"simd_kernels":true}}}],"type":"static","uses":[],"whole":false},
+{"data":[{"path":"tests/glyphs_test/expected.txt"}],"defines":[],"kind":"test","link":[],"link_words":[],"name":"glyphs_test","runs":[{"args":[],"env":{},"labels":["unit"],"name":"","timeout":30}],"sources":[{"tree":"tests/glyphs_test"}],"uses":[{"ref":"glyphs"}]}]}
+```
+
+What happens:
+- The step runs `table_gen --width 16 --in data/glyphs.txt --out glyph_table.cpp glyph_table.hpp`.
+- `glyph_table.cpp` compiles at the second position of `sources`, after the files of `src/` and before the platform files.
+- `glyph_table.hpp` is a public header with include name `glyphs/glyph_table.hpp`, checked against the headers of `include/glyphs/` for collisions.
+- `["macos", "linux"]` is written in vocabulary order in the JSON.
+- The AVX2 file is compiled only for x86_64 targets with `simd_kernels` on. Its compile observes the `arch` slot and the feature slot; the other sources observe neither.
+- `expected.txt` under `tests/glyphs_test/` is delivered as data and not compiled, because its extension is not a source extension.
+
+## 8. How the owner's repositories fit (census, closing constructs)
+
+| Census construct | Expression |
+|---|---|
+| 1, toolchain as code; 2, configure-time probes | Absent. Targets are declared, and toolchains, sysroots and the `tools` root are named roots of the request. A probe still needed becomes a tool emitting a header |
+| 3, usage requirements and generator expressions | The `uses` closure, `public_defines`, `link`, `link_words` and `when`. BUILD versus INSTALL interface becomes the include view versus the installed layout and the distillate. Profiles and features replace CONFIG |
+| 4, policy checks over flags | Unrepresentable: there are no raw compile words |
+| 5, host tools, and cross builds importing them | `tool` targets and `generate` steps. Every tool is built for the build machine from the same description and store, so HostTools.cmake disappears |
+| 6, custom commands, `cmake -P` | `generate` steps with declared inputs and outputs; `cmake -P` scripts become C++ tools or `external` steps; chains use `{ generated, output }` inputs; `.inc` outputs take role `private` |
+| Per-document form, control and schema generation | One step per document, listed by a tool from a `{ tree = "forms" }` input, as a fragment filling `{ fragment = "forms_scan" }` in the owning library's `sources` |
+| 7, nested stx build, FetchContent, ExternalProject | `[dependencies]` pinned in `mir-lock.json`. The Clang-plugin ExternalProjects become native MIR capabilities |
+| 8, whole-archive, merged archives, one shared library with export lists, implibs, link-by-name | `whole`, `bundle`, `type = "shared"` with one `exports` list (generated by a step if needed), `{ system = "X11" }`. Import libraries and archive formats are MIR.Link's |
+| 9, variants (deployment, sanitize, tsan, profile, high-integrity) | `[[profile]]` over `instrument` and project features such as `reference_arithmetic` and `high_integrity`. Each action reads only the slots it uses, which addresses baseline failures 2 and 4 |
+| 10, C++20 modules; PCH | `.cppm` sources (scanning is the engine's); PCH absent |
+| 11, export and import of built trees; test cache | `export`, the installed layout, the export distillate, layer files |
+| 12, executor queries | MIR.Build query and explain tools over the JSON and the store |
+| 13, GT's 752 programs, 833 tests, labels, timeouts, runners, xvfb | `test_set` with `runner` groups; `runs` for labels, timeouts and several argument sets; the request maps labels to wrappers |
+| 14, Meson, NASM (Plan Paint codecs) | An `external` tool in a step, with `archive` and `header` outputs owned by a library |
+| Transitional Python build scripts | `external` tools from the pinned `tools` root, with their scripts as declared inputs |
+| GUI.Forms's Windows link system | `.def` link entries and `link_words`, as Core uses them |
+| Inexpressible | the Objective-C++ macOS host, Windows `.rc` and `.manifest` resources, bundles and signing, FreeBSD, Haiku, web and musl targets, and per-source warning exceptions for vendored code until their slots are registered |
+
+## 9. Conversion from `mir.manifest` line syntax to `mir.toml`
+
+The converter reads a manifest that is valid under MANIFEST.md's line syntax and writes LF-terminated output:
+
+1. Write `format = 1` and one blank line.
+2. Write `program <p>` as `[package]`, `name = "<p>"`, `kind = "mir-program"`.
+3. If comment lines precede the first block, write one blank line and then those lines, byte for byte.
+4. Drop blank lines of the input.
+5. For each block opener (`module`, `test`, `tool`), in order: write one blank line, `[[target]]`, `kind = "library"` (for `module`), `"test"` or `"tool"`, then `name = "<n>"`. Then write the block's own comment lines, in their original order.
+6. Group the block's records into keys, keeping record order within each key:
+   - `header` → `headers`;
+   - `source` and `generate` → `sources`;
+   - `link` → `link`;
+   - `link-word` → `link_words`;
+   - `parent` and `uses` → `uses`;
+   - `data` → `data`.
+
+   Write the keys in exactly that order, and omit empty keys.
+7. Write entries:
+   - A record without a condition becomes `"<arg>"`.
+   - A conditioned `source` or `link` becomes `{ path = "<arg>", when = { os = "<os>" } }`, `{ path = "<arg>", when = { arch = "<arch>" } }` or `{ path = "<arg>", when = { os = "<os>", arch = "<arch>" } }`, with `os` before `arch` whatever the input's order.
+   - A `link-word` writes `word` in place of `path`.
+   - In a word, `"` becomes `\"` and `\` becomes `\\`.
+8. The k-th `generate <tool> <inputs> -> <outputs>` record of module `<m>` (k from 1) becomes:
+   - a target written immediately before the module's `[[target]]`: one blank line, `[[target]]`, `kind = "generate"`, `name = "<m>_gen<k>"`, `tool = "<tool>"`, `inputs = [...]` (omitted when empty), `outputs = [...]`; and
+   - the entry `{ generated = "<m>_gen<k>" }` at the record's position among the module's `source` records.
+
+   The tool precedes the module in the input, so it also precedes the step. A step name equal to an existing block name stops conversion for hand repair. The names are part of this rule, so the manifest identity of a converted file is fixed. They do not enter epochs (3.12).
+9. List layout:
+   - A list whose entries are all plain strings, and whose line `key = [<entries joined by ", ">]` is at most 100 bytes, is written on one line.
+   - Otherwise each entry goes on its own line, indented two spaces and followed by `,`, between `key = [` and `]`.
+   - Inline tables are written `{ k = v, k = v }`, one space inside each brace.
+10. Stop for hand repair on a path that breaks 3.1's path rule, which MANIFEST.md's line syntax admitted: one holding `"`, `\`, `#`, `<`, `>`, `:`, `|`, `?` or `*`, beginning with `-`, having a segment ending in `.`, or having a Windows device-name stem.
+11. Verify: read the output with the new reader, and compare its model (3.12) with the line syntax's model, record for record. They must be equal, and so must every epoch when the input's records were already in grouped order. Any other difference is a converter fault. Where an input interleaved record kinds differently, the converter reports that the block's epoch moves.
+
+**Error names carried over:**
+
+| MANIFEST.md | This specification |
+|---|---|
+| `unknown-block` | `unknown-reference` |
+| `not-a-module` | `wrong-kind` |
+| `not-a-tool` | `wrong-kind` |
+| `self-parent` | `self-reference` |
+| `qualified-own-program` | `qualified-own-package` |
+| `empty-block` | `empty-target` |
+| `limit` | `count-limit`, or the syntax bounds |
+
+The line-syntax grammar errors (`bad-space`, `unknown-keyword`, `missing-program`, `misplaced-record`, `bad-arguments`) are replaced by section 1.5. File-system, program, graph and build errors keep their names in layer 3.
+
+## 10. The two readers and conformance
+
+**The seed reader, inside header-free `seedbuild.cpp`.** It is written in the dialect: no recursion, and no allocation beyond fixed arrays. It reads at most 30 manifests and reuses its storage for each.
+
+| Part | What it does | Estimated lines |
+|---|---|---|
+| Syntax layer | A byte loop for the file and line checks. A state machine over lines and tokens, with a container stack of 8, writing a node arena of 262,144 records (kind, parent, first child, next sibling, key span, value span, line, column). Strings are spans of the input buffer. Duplicate keys are found by a linear scan of at most 256 keys | 380 |
+| `mir-program` schema | A constant table of format 1's key names per table, marked by kind, so that it can answer `mir-program-forbids`. P0 and P1 as loops over the arena; references through a sorted name array; the capability refusal `unsupported-kind` | 300 |
+| Normalization and emitter | Filled defaults as constant bytes. An iterative walk with an explicit stack of 8. Insertion sort of at most 256 keys per object. A fixed output buffer of 4 × 1,048,576 + 128 × 4,097 bytes (2.5) | 120 |
+| Total | | about 800; budget 900 |
+
+The rest of seedbuild (validation, views, commands, keys, epochs) works from the model of 3.12, built from the normalized structure. `seedbuild describe <program>` prints the canonical bytes. The seed reader never parses canonical JSON, because it has no lock and no fragments.
+
+**MIR.Build's reader** uses the same algorithm over MIR.Core's containers. It adds the package schema, the conventions, and the canonical-JSON parser for locks, fragments and distillates.
+
+**Conformance.** There is one corpus, `mir/boot/manifest-conformance/`. Its valid manifests carry their expected canonical bytes, and its invalid manifests carry their expected error line. It covers every error class, every detection point of 1.5 and every row of the order in 3.14.
+- Both readers must reproduce every `mir-program` case, and every case whose error precedes the kind gate, byte for byte.
+- On every other case the seed reader must answer `unsupported-kind`, unless an earlier error applies.
+- The TOML oracle of 1.6 runs over the valid set on the NUC.
+- The examples of section 7 enter the corpus as their first reader prints them.
+
+## 11. Decisions
+
+1. One `[[target]]` array for every kind: it keeps MANIFEST.md 2.8's declaration order across kinds and Kahn's tie-break, which per-kind arrays lose.
+2. Generate steps are targets placed by `{ generated = step }` in `sources`: outputs compile at the record's position, as MANIFEST.md 2.3 requires, and a step with hundreds of inputs stays readable on many lines.
+3. Generator argument vector `<tool> <literals...> --in <inputs...> --out <outputs...>`: this is MANIFEST.md version 2's frozen protocol.
+4. A literal may not be exactly `--in` or `--out`: this refuses only manifests that no tool could parse.
+5. `@epochs` is a reserved `tool` value in `mir-program`, validated as MANIFEST.md 3.1 states: the builder's own step needs a spelling.
+6. `.s` and `.S` are both admitted: MANIFEST.md version 2 admits `.s` as MIR's unpreprocessed assembly.
+7. `.rc`, bundle descriptions and signing are left out: MIR compiles C, C++ and assembly only, and no program owns resources or signing.
+8. A required first line `format = 1`, with an unknown number refused as `unsupported-format` before any later byte is read: a reader can tell the format from the text, and a later format may change the grammar.
+9. One lenient grammar (tabs, CRLF, comments in arrays) for both populations: ordinary editors and formatters work, it costs about 60 lines of the seed reader, and a second, stricter grammar would mean a second reader.
+10. Defaults are filled into the canonical JSON, and the defaults table belongs to the format number: no consumer re-derives convention, and an identity moves only on a deliberate format change.
+11. `when` has no default, and absent means always: it avoids padding every entry.
+12. Keys a kind forbids are absent from the canonical JSON: a MIR program's document carries only MANIFEST.md's model.
+13. Fragments are written in plain form and normalized by the consumer: producers need a sorted JSON writer, not the defaults table.
+14. Fragments act only through splice points and new targets: every effect is visible at a named place in the manifest.
+15. The program table and the admitted parents stay compiled into seedbuild and MIR.Build, with `--table` for seedbuild tests only: manifests cannot widen the lower triangle.
+16. Epochs stay MANIFEST.md 3.7's definition over the model, and this specification fixes the record order derived from the JSON: the frozen definition stands, and MIR.Build can reproduce it (interfaces-8).
+17. Step names enter manifest identity but not epochs, and the converter's names `<m>_gen<k>` are part of the conversion rule: the model has no step names.
+18. The seed reader implements only the `mir-program` schema and refuses other kinds with `unsupported-kind`, a capability refusal: it keeps stage 0 within about 900 lines.
+19. The reader reports the first error only, and layer 3 reports all of its errors: two independent readers cannot be made to share error recovery.
+20. Syntax errors use a detection-point table and a per-line order (length, then bytes, then grammar): the error becomes a property of the specification, not of the reader.
+21. Only the escapes `\"` and `\\`: canonical string bytes equal source bytes, and link words may still hold `"` and `\`, as MANIFEST.md allows.
+22. Integers run from 0 to 2^53−1: nothing needs a sign, and every JSON reader holds the range exactly.
+23. A condition is a conjunction of set memberships, with features in their own `features` sub-table: it cannot compute, and feature names never mix with slot names.
+24. In `mir-program`, conditions take single values only: MANIFEST.md's model has no disjunction, so there is one spelling.
+25. Packages may write condition sets in any order, and the reader puts them in vocabulary order: people need not know the vocabulary order.
+26. `opt` and `debug` are not condition slots: a target's contents never depend on them.
+27. Boolean features take booleans, and enumerated features take strings: values have their natural types.
+28. Profiles are `[[profile]]` tables, not nested inline tables: multi-line and readable, with no dotted headers.
+29. Dependencies are a `[dependencies]` map of inline tables, with no path dependencies and a request `--override`: this is Cargo's familiar form within the owner's rule of Git pinned by revision.
+30. The lock is canonical JSON on one line, read by the one strict parser, self-sealed, with a `declared` digest and per-package manifest identities: one parser, and integrity and staleness are both checkable.
+31. Transitive revisions come from each dependency's own lock, the root overrides, and `revision-conflict` names both repositories that declare it: applications inherit the stx that GUI.Forms was cached with.
+32. Repository identity is a normalized URL: one repository is not split by trivial spelling differences.
+33. The lock pins revisions only, not the compiler and not layers: answers are keyed by compiler identity and validate themselves.
+34. External tools come from a pinned `tools` root identified by content, with scripts as declared inputs: GUI.Forms's Python, Meson and NASM steps can move, and their keys are complete.
+35. `test_set` and `runner` cover GT's programs, and labels are mapped to wrappers by the request, with no wrapper key: the smallest form that meets census construct 13.
+36. `mir-program` tests are `sources`, `uses` and `data` only: MANIFEST.md 2.4's model, with `--env`, `--filter` and `--regenerate` as request options.
+37. Builder-set environment names are reserved (`PATH`, `MIR_`, `QEMU_`, `ASAN_`, `UBSAN_`, `TSAN_`, `LSAN_`): a manifest cannot override the test contract.
+38. Every use is transitive, and there are no private uses: this matches MIR parents, and a private relation can come in a later format.
+39. No raw compile words, and the route for a needed word is a registered slot in a new format: action identity reads slots.
+40. No `include_root`, `version` or `license` keys: no stated need, so they stay out.
+41. The kind sets the dialect: `mir-program` uses MANIFEST.md's words, and packages are ordinary C++20 with libc++ and exceptions. This is engine policy, not a key.
+42. An absent conventional directory counts as empty: `headers = []` need not be written.
+43. The path rule excludes bytes and names illegal on Windows: every valid manifest works on every system.
+44. Exactly one of `package` and `workspace` per manifest: one meaning per file.
+45. A step has at most one owner, and free steps feed data, exports, installs and later steps: header and source ownership is never ambiguous.
+46. The seed's output is bounded by 4n + 128(T + 1) bytes: the emitter writes into a fixed buffer.
+47. The TOML oracle checks the plain tree before normalization, on the NUC: a free and independent check of the syntax layer.
+48. The lock is named `mir-lock.json`: `mir.lock` is already a compiler lock.

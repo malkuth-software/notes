@@ -59,3 +59,52 @@ Milestone M2, MIR compiling MIR, now follows M3: MIR must compile STXlib and the
 ## What becomes of MIR.Core
 
 MIR.Core's integrator and seats stay. Their work is now, in this order: the contributions to STXlib above, each ported from Core's proven code into STXlib's style on a branch of STXlib; then MIR.Core as it remains, which is `number`, `cli`, `test`, `finding` and the identity rules, rewritten onto STXlib's types. Core's published headers stay on `main` until the programs that would have inherited them are rewritten, and are then removed in one commit.
+
+## Rulings on what the rewrites left open
+
+The ten briefs were rewritten onto this foundation on 2026-12-24 and each rewrite left points undecided. These rulings settle the ones that cross programs. Where neither a brief nor a ruling settles a point, the integrator settles it, records it at its desk and tells the integrators it touches; a point that changes an interface between programs comes to the Coordinator.
+
+**All programs**
+
+1. MIR's own code declares no virtual function. An interface with several implementations is a record of function pointers with a context pointer. What STXlib does in its own headers is STXlib's affair.
+2. Every traversal over data runs on an explicit work stack whose storage comes from the allocator, never from the thread's stack, with a stated bound and a refusal when the bound is reached.
+3. Failures use STXlib's `OperationResult`, `OperationStatus` and `ErrorRecord` with STXlib's existing kinds: `invalid_argument` for malformed input from outside MIR, including a stored object whose bytes do not match its identity; the limit kind for a bound reached. An outcome that is not a failure is a value in a successful result, in an enumeration the program defines: a cycle among questions, a path that changed during a build, bytes that decode to no instruction, an answer absent under a load order. No new error kind is requested of STXlib.
+4. No program waits for STXlib's integrator to merge a request. MIR.Core's integrator keeps, in MIR's clone of STXlib, one integration branch: the pinned STXlib head with every request branch merged in the order written. The yard builds MIR against that branch, and its revision is the pin recorded in MIR's lock. A program whose brief names a request starts when that request's branch is on the integration branch. When STXlib's own `main` carries the requests, the pin moves there and the integration branch ends.
+5. A contribution to STXlib is written as STXlib writes: its naming, its result and error types, its way of writing SIMD kernels under its tiers, its conventions for hashers (a finished hasher is left as after reset), its kind of tests. Header placements and names in the briefs are proposals; STXlib's integrator decides them and MIR adapts.
+6. Handles into the never-moving array are STXlib's `Identity<Tag>`. No new handle type is added.
+7. Every table a person edits and a generator reads (node kinds, questions, builtins, the form's instructions, diagnostic catalogues) is written in the manifest's TOML subset and read through the one reader of `planning/MANIFEST.md`. Tables a tool transcribes from an outside source are JSON, read with STXlib's JSON reader. A generator is a host tool on STXlib.
+8. Mathematical functions are folded at compile time only where the call binds to STXlib's kernel under the unit's features, and then with that kernel, so that the folded value is the value the program would compute. Arithmetic proper, in every target format, is MIR.Core `number`.
+
+**Requests of STXlib, added or made exact**
+
+9. R7 also gives the identity and facts of an open file, so that a file swapped between identification and opening is detected.
+10. R11 fixes the table hash as a function of bytes read in little-endian order on every host.
+11. R17: the reader of `planning/MANIFEST.md`'s TOML subset, yielding STXlib's JSON document. R18: whatever canonical JSON writing STXlib's writer lacks for that specification. R19: an interning index keyed by arbitrary bytes, since names in object files need not be UTF-8. The order of work on the requests is: R2, R3, BLAKE3, R11, R4 to R7, R19, then R8, R12, R14, R16, R17, R18.
+12. A mapping of a file that later shrinks is the caller's error; MIR maps only its own immutable files. Requests need serve only Linux, macOS and Windows on the two architectures, and report unsupported elsewhere.
+
+**Core**
+
+13. The stored position is a source-table index and an offset. The origin record gains the kinds the preprocessor needs: scratch text from pasting and stringizing, a pragma operator, the result of a builtin macro, the predefined macros, and the command line. A finding's argument is a kind, a payload length and payload bytes, never a session handle.
+14. The program numbers, eight identity kinds per program, and finding identities as the program number times 2^24 plus an index, are ratified as MIR.Core's integrator set them. The test runner writes `ok <name>` and `FAIL <name>`, with times to a separate sink, so that its report is deterministic. The `number` seat continues without waiting for the contributions.
+
+**Order and Base**
+
+15. An evaluation asked from a task runs inline on the asker's thread, as a nested call, unless that question is already in flight on another thread, in which case the asker blocks until it finishes. The questions of a batch are spawned as tasks up to the bound on live tasks and the rest run inline in order. Nesting is bounded: beyond a stated depth the child is spawned on a fresh thread and the asker blocks, so that no thread's stack grows with the depth of the dependency chain. The number of threads therefore follows the parallelism and not the number of waiting evaluations, and the bound on live tasks, 2,048 unless measured otherwise, stays under every host's limit on threads. The objective is a measured overhead per task of at most twenty microseconds on the build host; the decision for threads is revisited if tasks cost more than a twentieth of a cold build's processor time.
+16. MIR.Base's integrator fixes the byte layouts of the answer, trace, step and observation records, the trie pages and the empty-trie identity in one document before coders start, and sends it to the Coordinator, who has it attacked before it is frozen. The demand table is an array in MIR.Base, zero at start and filled once by MIR.Driver before any task runs. A kind's epoch covers the STXlib modules its producer inherits, taken module by module from STXlib's manifest, never STXlib as a whole. Names are compared for the ambiguous-probe refusal with STXlib's case folding.
+
+**Boot**
+
+17. The seed's and the witness's lock files keep SHA-256 pins; they pin files that arrive from outside before MIR exists. The source kind follows the extension. STXlib's configure-time header becomes a generator step in STXlib's manifest. STXlib is configured for MIR as static libraries on STXlib's own allocator with tracing off; MIR.Boot's integrator proposes the remaining settings and the per-target facts from section 6 of the mapping study and brings to the Coordinator any that another program can observe. MIR.Boot writes STXlib's manifest and hands it in as a branch of STXlib. The seed builder runs natively on every host, built for it by stage 1. libc++ enters stages 2 and 3 through a manifest of its own; until that exists the seed's prebuilt libraries are linked. The oracle takes Front's lexical profile record and Front's normal form for raw tokens as Front's brief states them, and the corpus records, for every linked program, the seed's expanded linker arguments with root-relative paths.
+18. The GNU witness is tried once: if the pinned GNU compiler compiles the part of STXlib MIR stands on without a change to STXlib's source, the witness stands; otherwise it is withdrawn from the finish line and the Coordinator tells the owner.
+
+**Object, Insn, Link**
+
+19. There is one reference record and no separate fixup type. A frame record decoded from `.eh_frame` or compact unwind has its rows as primary and its operations derived where the shape allows; one built by the assembler or decoded from Windows data has its operations as primary. Readers take a mapped view (R4) and writers replace the output file whole and atomically. The shared enumerations are `mir/object/include/mir/object/ids.hpp`. The per-target floating-point rules are data of MIR.Object `target`, in MIR.Core `number`'s record.
+20. STXlib's assembly sources reach MIR.Insn's tests already preprocessed, through the oracle, until MIR.Front preprocesses. The padding sequences are observed from the seed's assembler and committed as facts. STXlib's XML reader joins the part of STXlib MIR stands on, for the transcription of Arm's instruction description.
+21. MIR.Link refuses LLVM bitcode inputs and reads no Apple text stub; it emits the compact relative-relocation table only when the invocation asks for it; it owns the scan of its own argument language.
+
+**Front, Tree, IR**
+
+22. Front's first modules are, in order, `lex`, `coordinate`, `diagnostic`: the lexer produces the line starts that `coordinate` indexes. Lexer diagnostics are a section of the token array. The table of builtin, attribute and feature names is a data file of MIR.Front's first part, owned by Front's integrator with rows supplied by Tree's; MIR.Tree's catalogue takes its numbers from it. A printer measures and then writes; no growable text writer is requested.
+23. MIR.Tree `store` inherits MIR.Core's finding records and not MIR.Front. A floating-point contraction pragma that is not `off` is a diagnostic and none is recorded in a chunk. An empty namespace definition carries its delta in a chunk of its own. A chunk's identity excludes its source and origin tables with its origin array. Type interning begins under one mutex and is measured.
+24. MIR.IR keeps the record its rewrite chose, with a third operand in the extension array, and the masked shifts. Exception matching in the interpreter on Windows follows the desk study of the Windows system. MIR.IR's integrator drafts the table of back-end questions, the intrinsic table and the list of STXlib boundary functions the interpreter binds, and sends them to the Coordinator before they are frozen. When every thread of an interpreted program is blocked, the simulated clock advances to the earliest deadline.
