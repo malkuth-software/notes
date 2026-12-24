@@ -357,6 +357,8 @@ Normalization runs only after every check of section 3.14 has passed, so no inse
 
 **Output bound.** For every kind, normalization refuses canonical bytes past 16 MiB with `canonical-too-large`: the writer's byte limit is met, it fails with `limit_exceeded`, and the reader reports the class at 1:1 in the syntax form of the message, with no keypath. The writer's string grows through STXlib's allocator, so no output buffer is sized in advance. A writer failure other than the byte limit (`out_of_memory`, or `invalid_argument` from the canonical mode's key order, which only a defect of the normalizer can cause) is no class of this specification and is reported as 1.5's "Record form" states for failures that belong to no input.
 
+**Unreachable for a manifest.** `canonical-too-large` is unreachable for a manifest under format 1's limits: a text of at most 1,048,576 bytes within the schema's counts (1.4) cannot normalize to more than 16,777,216 bytes, as `string-too-long` is unreachable in the syntax (1.5). It stays a class, reachable for a fragment or a distillate, and the corpus holds no manifest case for it.
+
 For a `mir-program` manifest of n bytes declaring T targets, the canonical document is at most 4n + 128(T + 1) bytes, so `canonical-too-large` never applies to one:
 - each written node's canonical form is at most four times its source bytes, separators included (the worst case is `"a"` becoming `{"path":"a"}`);
 - each target gains at most 128 bytes of filled empty lists;
@@ -414,7 +416,7 @@ No consumer sees the document until all three steps have passed. The second step
 |---|---|
 | name | `[a-z][a-z0-9_]*`, at most 64 bytes. Used for packages, targets, steps, features, profiles, dependencies, runs, labels and runner groups |
 | feature value | `[a-z0-9][a-z0-9_]*`, at most 64 bytes |
-| reference | `name` (a target of this package) or `<qualifier>.<name>`. The qualifier is a key of `[dependencies]` or a workspace member; in `mir-program` it is another program, or, in `uses` only, `stxlib`, naming a library of STXlib's package (`stxlib.<library>`, 3.12). In `mir-program` the single value `@epochs` is also a reference (section 3.10) |
+| reference | `name` (a target of this package) or `<qualifier>.<name>`. The qualifier is a key of `[dependencies]` or a workspace member; a qualifier that is neither is `unknown-dependency`, found in layer 3 (3.15), since the reader sees one manifest's bytes and only the engine knows the workspace's members (3.3); in `mir-program` it is another program, or, in `uses` only, `stxlib`, naming a library of STXlib's package (`stxlib.<library>`, 3.12). In `mir-program` the single value `@epochs` is also a reference (section 3.10) |
 | environment key | `[A-Z_][A-Z0-9_]*`, not `PATH`, and not beginning `MIR_`, `QEMU_`, `ASAN_`, `UBSAN_`, `TSAN_` or `LSAN_` (`reserved-name`). The builder sets `PATH`, `MIR_TEST_DATA`, `MIR_TEST_TMP`, `MIR_CORPUS`, `MIR_ORACLE`, the emulation variables and the sanitizer options |
 | define | `NAME` or `NAME=VALUE`. NAME is `[A-Za-z_][A-Za-z0-9_]*`; VALUE is bytes 0x21–0x7E |
 | word (`link_words`, step `args`, run `args`) | non-empty, no space, no control byte. A step literal is never exactly `--in` or `--out` (`bad-value`), so a tool can find where its literals end |
@@ -471,7 +473,7 @@ The kind sets the language dialect, as engine policy:
 | `install` | `[[install]]` | `[]` | forbidden, and absent from canonical |
 
 - A manifest has exactly one of `package` and `workspace` (`conflicting-keys` at the later header).
-- A workspace manifest admits only `format`, `workspace` and `profile`.
+- A workspace manifest admits only `format`, `workspace` and `profile`; in a workspace manifest any other section, `features`, `dependencies`, `target` and `install` among them, is `unknown-section` (3.14, step 1). `package` beside `workspace` is already `conflicting-keys` at step 0.1.
 - Any other root name is `unknown-section`.
 
 ### 3.3 `[package]` and `[workspace]`
@@ -548,7 +550,7 @@ Each key is a dependency name. Its value is an inline table:
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `git` | URL | required | The repository |
-| `branch`, `tag`, `rev` | string; exactly one is required (`conflicting-keys`, `missing-key`) | — | What `mir lock` follows; `rev` (a revision) is a hard pin |
+| `branch`, `tag`, `rev` | string; exactly one is required: none is `missing-key` naming `branch`, the first of the three; two is `conflicting-keys`, reported at the later key | — | What `mir lock` follows; `rev` (a revision) is a hard pin |
 | `package` | name | the dependency name | The package within the repository: its root package, or the workspace member with that name |
 | `features` | inline table: feature → boolean or value | `{}` | Feature values set on the dependency |
 | `when` | condition over this package's slots and features | absent | The dependency exists only where the condition holds. It is locked whatever the condition |
@@ -573,6 +575,8 @@ Canonical keys: `branch`, `features`, `git`, `package`, `rev`, `tag`, `when`, ea
 - **Single-output references** `{ generated, output }` are admitted in `data`, `exports`, `inputs` and `install.files`.
 - **Splice points** are admitted only in `sources` and `data`.
 - **`mir-program`** admits only path entries and whole-step references.
+
+**Include paths.** A `sources`, `link` or `data` path beginning `include/` is `source-in-include`, in packages as in `mir-program` (3.12).
 
 **Trees.** A `tree` entry names a directory. The engine expands it at build time from a directory listing, which is an observation. It contributes, in bytewise order of path, every regular file beneath it whose extension its position admits, except:
 - files beneath another tree of the same package that lies inside it, except as the next paragraph but one states for a `sources` tree and an `internal_headers` tree;
@@ -601,7 +605,7 @@ Anything else is `bad-extension`. A `.tbd` or `.def` without its system is `link
 
 `when` is an inline table holding any of:
 - `os`, `arch`, `instrument`: a string, or an array of distinct strings, from that slot's vocabulary;
-- `features`: an inline table of `<own feature> = <value>`. The value is a boolean for a boolean feature, and a string or an array of distinct strings for an enumerated feature.
+- `features`: an inline table of `<own feature> = <value>`. The value is a boolean for a boolean feature, and a string or an array of distinct strings for an enumerated feature. A value of the wrong type for its feature, or naming a value the feature does not declare, is `bad-condition`, found in P1 (3.14, step 2), not in P0.
 
 **Meaning.** The condition is a conjunction: for every key present, the request's value of that slot is in the set. An absent key does not constrain, and an absent `when` means "always". That is the whole semantics. There is:
 - no negation (a complement over a closed vocabulary is itself a set);
@@ -747,7 +751,7 @@ The image is `<base>` (`.exe` on Windows). Canonical keys: `defines`, `install`,
 
 - Run defaults: `name` `""`, `args` `[]`, `env` `{}`, `labels` `[]`, `timeout` `60` (seconds, 1 to 3,600; the owner's one-minute test rule).
 - Canonical run: `{"args":[],"env":{},"labels":[],"name":"","timeout":60}`, with `when` if written.
-- Run names are distinct within a test that has more than one run. A run's id is `<package>.<test>`, or `<package>.<test>/<run>`.
+- Run names are distinct within a test: a repeated run name, two unnamed runs included, is `duplicate-value`. A run's id is `<package>.<test>`, or `<package>.<test>/<run>`.
 - The request maps labels to wrappers (for example xvfb on a Linux host).
 - In `mir-program` a test is MANIFEST.md 2.4 exactly: `sources`, `uses` and `data`. The filter, regeneration and `--env` values (for example `MIR_SIMD`) are request options of `seedbuild test`.
 - Canonical keys, packages: `data`, `defines`, `kind`, `link`, `link_words`, `name`, `program` and `runner` (if written), `runs`, `sources`, `uses`, `when` (if written).
@@ -795,7 +799,7 @@ Canonical keys: `args`, `inputs`, `kind`, `name`, `outputs`, `tool`. Canonical o
 - The owner receives the step's `source`, `header`, `private` and `archive` outputs.
 - A step with no owner is *free*. Its outputs can be named only by single-output references (`data`, `exports`, `inputs`, `install.files`) or by a splice point. A free step with a `source`, `header`, `private` or `archive` output is `unowned-output`.
 - A step with a `fragment` output has exactly that one output (`bad-value`) and is always free.
-- In `mir-program`, every step has an owner, a library, and its entry stands at the position of MANIFEST.md's `generate` record. This is how a header-only module that generates headers is written: its `sources` holds only the whole-step entry.
+- In `mir-program`, every step has an owner, a library, and its entry stands at the position of MANIFEST.md's `generate` record. A step with no owner, or owned by a target that is not a library, is `unowned-output`. This is how a header-only module that generates headers is written: its `sources` holds only the whole-step entry.
 
 **Include names of generated headers.** A generated header's include name is `<prefix>/<output>`, where the prefix is:
 - `mir/<program>` in `mir-program`;
@@ -860,9 +864,9 @@ Canonical: `{"files":[..],"to":..}` (+`when`). Two rules placing one destination
 
 Further rules:
 - Every header path begins `include/mir/<program>/`.
-- A `sources`, `link` or `data` path beginning `include/` is `source-in-include`.
+- A `sources`, `link` or `data` path beginning `include/` is `source-in-include`, as in packages (3.6).
 - A module holds at least one header, source or whole-step entry; a test holds at least one source and at least one use; a tool holds at least one source (`empty-target`).
-- Every generate step has exactly one owner, a library (`unowned-output`, `step-owned-twice`).
+- Every generate step has exactly one owner, a library (`unowned-output`, `step-owned-twice`); a step owned by a target that is not a library is `unowned-output`.
 
 **The keys of the rulings of 2026-12-24 are forbidden** (`mir-program-forbids` at the key), as the Coordinator has confirmed by ruling: `rules` and `exceptions` on `[package]`, and `system_headers` and `internal_headers` on a library. The reason is 3.12's own rule, that `mir-program` admits MANIFEST.md's model and nothing else. Beyond it: MIR's own programs are written on STXlib and inherit by module, so no program declares system headers of its own, and a program's compiles take STXlib's through `uses` of `stxlib.<library>` (below); the build rules and exceptions of `mir-program` sources are the kind's engine policy (3.1), not a package's choice; and a program's private includes are `sources` entries of its module, MANIFEST.md 3.2's model, which has no package-wide internal header. None of them enters the model of MANIFEST.md 2, so none could enter an epoch.
 
@@ -931,7 +935,7 @@ C1 and C5 are answered by STXlib's member-set check (request M1). For each table
 |---|---|---|
 | 0.1 | root | Neither `package` nor `workspace`: `missing-key` (`package`, 1:1). Both: `conflicting-keys` at the later header |
 | 0.2 | `package.kind` | `wrong-type`; then `bad-value`. The other keys of `[package]`, `rules` and `exceptions` among them, are then checked by step 2 |
-| 1 | root sections, in document order | `unknown-section`; `mir-program-forbids`; `wrong-type` at the header for a section written in the other header form (`[[package]]`, `[target]`), since 3.2 fixes each section's form |
+| 1 | root sections, in document order | `unknown-section`, in a workspace manifest for any section but `format`, `workspace` and `profile` (3.2); `mir-program-forbids`; `wrong-type` at the header for a section written in the other header form (`[[package]]`, `[target]`), since 3.2 fixes each section's form |
 | 2 | in each table or inline table, its keys in document order, except that a target's `kind` is checked first (`missing-key` at the header when absent, then `wrong-type`, then `bad-value` or `mir-program-forbids`) | C1 to C4 for each key, then C5 to C7 for the table |
 | C1 | key | `unknown-key`, or `mir-program-forbids` |
 | C2 | value | `wrong-type`, including which entry forms a list admits at that place |
@@ -939,7 +943,9 @@ C1 and C5 are answered by STXlib's member-set check (request M1). For each table
 | C4 | children | the same checks, in document order |
 | C5 | table | `missing-key`, for the required keys in bytewise order |
 | C6 | table | `conflicting-keys` |
-| C7 | table, by its kind | `link-without-os`, `header-outside-interface`, `source-in-include`, `bad-epochs-step`, `empty-target` (`mir-program`), `count-limit` |
+| C7 | table, by its kind | `link-without-os`, `header-outside-interface`, `source-in-include` (every kind, 3.6), `bad-epochs-step`, `empty-target` (`mir-program`), `count-limit`; the checks are made in canonical key order: the table's keys in bytewise order, each key's entries in array order |
+
+In a dependency entry (3.5), none of `branch`, `tag` and `rev` is C5's `missing-key` naming `branch`, the first of the three, at the entry's `{`; two of them are C6's `conflicting-keys`, reported at the later key.
 
 **Where the keys of the rulings of 2026-12-24 fail in P0**, each at the first byte of the offending key, value or entry:
 
@@ -952,8 +958,7 @@ C1 and C5 are answered by STXlib's member-set check (request M1). For each table
 | `rules` outside `ordinary`, `house`; `place` outside `first`, `c_library` | C3 | `bad-value` |
 | `directory`, or an entry's path, breaking 3.1's path rule | C3 | `bad-path` |
 | an entry whose extension 3.6 does not admit there, a path with no extension among them | C3 | `bad-extension` |
-| `system_headers` without `directory` or `files` | C5 (of the `system_headers` table, at its `{`) | `missing-key` |
-| `files` empty | C3 | `bad-value` |
+| `system_headers` without `directory` or `files` | C5 (of the `system_headers` table, at its `{`) | `missing-key` || `files` empty | C3 | `bad-value` |
 | an `internal_headers` entry not under `src/`; a `system_headers.files` entry not under its `directory` (3.9) | C7 of the library, at the entry; the keys in canonical order (`headers`, then `internal_headers`, then `system_headers.files`), entries in array order | `header-outside-interface` |
 
 P1 runs only when P0 passes.
@@ -963,21 +968,21 @@ P1 runs only when P0 passes.
 | Step | Check |
 |---|---|
 | 1 | `duplicate-name`: each target in array order against all earlier ones; then profile names; then dependency and member names |
-| 2 | Each element of `profile`, then each dependency, then each target in array order, then each install entry. Within an element, keys in canonical order and entries in array order: references (`unknown-reference`, `declared-later`, `wrong-kind`, `self-reference`, `duplicate-reference`, `qualified-own-package`), then `unknown-feature`, `unknown-dependency`, `unknown-step`, `step-owned-twice` |
+| 2 | Each element of `profile`, then each dependency, then each target in array order, then each install entry. Within an element, keys in canonical order and entries in array order: references (`unknown-reference`, `declared-later`, `wrong-kind`, `self-reference`, `duplicate-reference`, `qualified-own-package`), then `unknown-feature`, then `bad-condition` for a `when`'s `features` value of the wrong type for its feature or naming a value the feature does not declare (3.7), then `unknown-step`, `step-owned-twice`. An undeclared qualifier is not found here: it is `unknown-dependency`, found in layer 3 |
 | 3 | The reader's whole share of 3.8's collisions; a system header against a public, internal or generated header is never compared here. Each step in array order: `unowned-output`, `duplicate-output`, `include-name-collision` when a generated header's include name (3.10) equals the include name of a literal public header (below `include/`) or of a literal internal header (below `src/`) of any library of the package. Then each library with `system_headers` in array order, each literal path of its `files` in array order: `include-name-collision` when its include name (below its `directory`) equals that of a literal system header of an earlier library of the manifest at the same `place`, the two libraries being in one closure on every request as 3.8 defines it, reported at the later one |
-| 4 | `duplicate-path` and `path-case-collision`: each literal path in `sources`, `headers`, `internal_headers`, `system_headers.files`, `link` and `data`, compared with every earlier one under ASCII case folding, reported at the later one. Then, among written trees, `duplicate-path` for each written `tree` entry of a `system_headers.files` and each written `tree` entry of a `sources`, `headers` or `internal_headers` list that name one directory, or one inside the other (3.6), and `path-case-collision` where they do so only under ASCII case folding, reported at the later one; this check stands after the comparison of literal paths, because a literal repeat is the more specific error. A conventional tree is not in the plain tree, so its share of the check is layer 3's (3.6, 3.15). Since an internal header's include name is its path below `src/`, two libraries of one package whose internal headers share an include name share a path, so the collision is `duplicate-path`, or `path-case-collision` when the names differ only in case |
+| 4 | `duplicate-path` and `path-case-collision`: each literal path in `sources`, `headers`, `internal_headers`, `system_headers.files`, `link` and `data`, compared with every earlier one under ASCII case folding, reported at the later one. The walk is in canonical key order: targets in array order, within a target its keys in bytewise order (`data`, `headers`, `internal_headers`, `link`, `sources`, `system_headers`), each key's entries in array order. In the same walk, at a step's `inputs`, an input named twice in one `generate` step is `duplicate-path`, reported at the later one; inputs are compared only within their step. Then, among written trees, `duplicate-path` for each written `tree` entry of a `system_headers.files` and each written `tree` entry of a `sources`, `headers` or `internal_headers` list that name one directory, or one inside the other (3.6), and `path-case-collision` where they do so only under ASCII case folding, reported at the later one; this check stands after the comparison of literal paths, because a literal repeat is the more specific error. A conventional tree is not in the plain tree, so its share of the check is layer 3's (3.6, 3.15). Since an internal header's include name is its path below `src/`, two libraries of one package whose internal headers share an include name share a path, so the collision is `duplicate-path`, or `path-case-collision` when the names differ only in case |
 | 5 | `canonical-too-large` |
 
 P1 finds names through an STXlib `HashTextIndex` per name space (targets, steps, outputs, features, dependencies and members, profiles), filled in array order, so that `duplicate-name` and `declared-later` fall out of the order of insertion. `duplicate-path` and `path-case-collision` insert each literal path, and its fold by STXlib's `ascii_lower` (`ascii.hpp`), into a `HashTextIndex` of their own, so "every earlier one" is one lookup and not a scan.
 
-Features and targets of other packages are unknown to the reader. A dependency feature named in a profile, or a qualified reference to another package (in `mir-program`, to another program or to `stxlib`), is checked in layer 3. So are the collisions of 3.8 that need a closure or span packages (a system header against a public, internal or generated header visible in the same compile, in every case, even within one manifest; an internal header against a public header, declared or generated, of any package in the closure of a target that sees it; two system headers at one place from different manifests, or from one manifest but not in one closure on every request; any other two files under one include name in one compile), and the collisions of step 3 among header files reached through `tree` entries, which only a directory listing shows, with two such names equal under ASCII case folding being `path-case-collision`; and 3.6's refusal of overlapping trees where one of the two is a conventional tree (3.13), over the canonical document, `duplicate-path` or `path-case-collision` as among written trees.
+Features and targets of other packages are unknown to the reader, and so are the workspace's members: the reader sees one manifest's bytes, and a workspace member names a sibling as a qualifier without a dependency (3.3). A qualifier, or a profile's `dependencies` key, that is neither a dependency nor a member is therefore `unknown-dependency`, found in layer 3. A dependency feature named in a profile, or a qualified reference to another package (in `mir-program`, to another program or to `stxlib`), is checked in layer 3. So are the collisions of 3.8 that need a closure or span packages (a system header against a public, internal or generated header visible in the same compile, in every case, even within one manifest; an internal header against a public header, declared or generated, of any package in the closure of a target that sees it; two system headers at one place from different manifests, or from one manifest but not in one closure on every request; any other two files under one include name in one compile), and the collisions of step 3 among header files reached through `tree` entries, which only a directory listing shows, with two such names equal under ASCII case folding being `path-case-collision`; and 3.6's refusal of overlapping trees where one of the two is a conventional tree (3.13), over the canonical document, `duplicate-path` or `path-case-collision` as among written trees.
 
 **Reader errors** (syntax classes are in 1.5):
 
 | Class | Name | Meaning |
 |---|---|---|
 | capability | `unsupported-format` | a format number this reader does not implement |
-| schema | `unknown-section` | a root name the schema does not define |
+| schema | `unknown-section` | a root name the schema does not define; in a workspace manifest, any section but `format`, `workspace` and `profile` |
 | schema | `unknown-key` | a key not admitted for its table and kind |
 | schema | `mir-program-forbids` | a construct admitted in format 1 but not in `mir-program`. The schema's key tables hold the name of every key of format 1, marked by kind, so a key of format 1 in a `mir-program` manifest gives this rather than `unknown-key` |
 | schema | `wrong-type` | a value of the wrong type or entry form |
@@ -987,11 +992,11 @@ Features and targets of other packages are unknown to the reader. A dependency f
 | schema | `bad-path` | a path or output name breaks 3.1 |
 | schema | `bad-extension` | an extension its position or role does not admit |
 | schema | `bad-value` | outside an enumeration or range (a `rules` or `place` outside its vocabulary among them); a malformed URL, revision, define or word; a literal `--in`/`--out`; a feature default not among its values; an empty `system_headers.files` |
-| schema | `bad-condition` | an unknown slot or a slot `when` does not admit (`opt`, `debug`, `rules`, `exceptions`), a value outside its vocabulary, an empty `when` or set, or in `mir-program` an array value |
-| schema | `duplicate-value` | a repeat in a condition set, `labels`, `values` or `members` |
+| schema | `bad-condition` | an unknown slot or a slot `when` does not admit (`opt`, `debug`, `rules`, `exceptions`), a value outside its vocabulary, an empty `when` or set, or in `mir-program` an array value; found in P1, a `features` value of the wrong type for its feature or naming a value the feature does not declare (3.7) |
+| schema | `duplicate-value` | a repeat in a condition set, `labels`, `values` or `members`; a repeated run name of one test, two unnamed runs included |
 | schema | `link-without-os` | a `.tbd` without exactly `os = macos`, or a `.def` without exactly `os = windows` |
 | schema | `header-outside-interface` | a header outside the directory that gives its include name: a public header outside `include/`, or outside `include/mir/<program>/` in `mir-program`; an internal header outside `src/`; a system header outside its `system_headers.directory` |
-| schema | `source-in-include` | a source, link or data path under `include/` |
+| schema | `source-in-include` | a source, link or data path under `include/`, in packages as in `mir-program` |
 | schema | `bad-epochs-step` | an `@epochs` step that breaks 3.10 |
 | schema | `empty-target` | a `mir-program` target lacks what 3.12 requires |
 | schema | `count-limit` | a schema count of 1.4 is exceeded |
@@ -1003,14 +1008,14 @@ Features and targets of other packages are unknown to the reader. A dependency f
 | reference | `duplicate-reference` | one list names the same target twice |
 | reference | `qualified-own-package` | a reference qualified by the manifest's own name |
 | reference | `unknown-feature` | a condition or profile names an own feature that is not declared |
-| reference | `unknown-dependency` | a qualifier, or a profile's `dependencies` key, is neither a dependency nor a member. In layer 3 also a `mir-program`'s `stxlib.<name>` naming no library STXlib's manifest declares (one it declares and does not export is layer 3's `not-exported`) |
+| reference | `unknown-dependency` | a qualifier, or a profile's `dependencies` key, is neither a dependency nor a member, found in layer 3 only, since only the engine knows the workspace's members. Also a `mir-program`'s `stxlib.<name>` naming no library STXlib's manifest declares (one it declares and does not export is layer 3's `not-exported`) |
 | reference | `unknown-step` | `generated` or `fragment` names no step, or `output` names no output of that step |
 | reference | `step-owned-twice` | two whole-step entries name one step |
-| reference | `unowned-output` | a free step has an output that needs an owner, or a `mir-program` step has no owner |
+| reference | `unowned-output` | a free step has an output that needs an owner, or a `mir-program` step has no owner or is owned by a target that is not a library |
 | reference | `duplicate-output` | two steps declare one output |
 | reference | `include-name-collision` | a generated header's include name equals a declared public or internal header's of its package; two system headers of one manifest at one `place`, in one closure on every request (3.8), share an include name. In layer 3 also every other collision of 3.8 |
-| reference | `duplicate-path`, `path-case-collision` | a literal path declared twice, or two paths or include names equal under ASCII case folding; this covers two libraries of one package declaring internal headers of one include name. `duplicate-path` also: a `system_headers.files` tree and a `sources`, `headers` or `internal_headers` tree naming one directory, or one inside the other; `path-case-collision` also: two such trees doing so only under ASCII case folding. In layer 3 also both, where one of the two trees is conventional (3.6) |
-| limit | `canonical-too-large` | the canonical bytes would exceed 16 MiB |
+| reference | `duplicate-path`, `path-case-collision` | a literal path declared twice, or an input named twice in one `generate` step, or two paths or include names equal under ASCII case folding; this covers two libraries of one package declaring internal headers of one include name. `duplicate-path` also: a `system_headers.files` tree and a `sources`, `headers` or `internal_headers` tree naming one directory, or one inside the other; `path-case-collision` also: two such trees doing so only under ASCII case folding. In layer 3 also both, where one of the two trees is conventional (3.6) |
+| limit | `canonical-too-large` | the canonical bytes would exceed 16 MiB; unreachable for a manifest under format 1's limits, reachable for a fragment or a distillate (2.5) |
 | canonical | `not-canonical` | a lock, fragment or distillate not in the form of 2.3 |
 
 ### 3.15 Layer 3: engine checks
@@ -1023,7 +1028,7 @@ These need the file system, other manifests or the request. They are found from 
 | MANIFEST.md's program checks | `program-folder-mismatch`, `unknown-program`, `program-not-parent`, `parent-program-invalid`, `parents-missing`; `unknown-dependency` for a `stxlib.<name>` naming no library STXlib's manifest declares, `not-exported` for one naming a library STXlib's manifest declares and does not export, and `unknown-program` for `stxlib` anywhere but a `uses` entry or as a program's name (3.12) |
 | MANIFEST.md's graph checks | `cycle` (Kahn's algorithm, naming the remainder), `tool-depends-on-user`, `tool-not-host-buildable` |
 | Headers, every kind | `include-name-collision`: every collision of 3.8 the reader does not find (those that need a closure or the request, or span packages, and a system header against a public, internal or generated header in every case), and those of 3.14 P1 step 3 among headers reached through trees; `path-case-collision` among headers reached through trees |
-| Packages | `package-cycle`, `not-exported`, `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision`, `distillate-invalid` (an export distillate that breaks its schema, 3.11); `duplicate-path` and `path-case-collision` for a conventional tree (3.13) and a `system_headers.files` tree naming one directory, or one inside the other, over the canonical document, at the `[[target]]` header of the target whose tree is conventional (3.6) |
+| Packages | `package-cycle`, `not-exported`, `unknown-dependency` (a qualifier, or a profile's `dependencies` key, naming neither a dependency nor a workspace member, 3.14), `unknown-dependency-target`, `unknown-feature` (a feature of another package), `feature-conflict`, `empty-target`, `install-collision`, `bad-derived-name`, `test-name-collision`, `distillate-invalid` (an export distillate that breaks its schema, 3.11); `duplicate-path` and `path-case-collision` for a conventional tree (3.13) and a `system_headers.files` tree naming one directory, or one inside the other, over the canonical document, at the `[[target]]` header of the target whose tree is conventional (3.6) |
 | Fragments | `fragment-name-collision`, `fragment-invalid` (among its causes a fragment's `system_headers` or `internal_headers`, with the inner class `unknown-key`, 6.2), `wave-limit` |
 | Lock | `lock-missing`, `lock-invalid` (a lock that breaks section 4's schema; at the root of stx_build also a lock with no repository entry, an entry whose `url` is not row 0's, or more than one entry), `lock-stale` (for MIR's programs also every lock whose `declared` no longer digests row 0's implicit declaration, as after a commit to the table changes row 0's branch, section 4), `lock-seal`, `revision-unreachable` (`seedbuild lock --stxlib` given a revision not reachable from row 0's branch, section 4), `lock-mismatch` (a fetched tree that does not match its lock entry; for MIR's programs also STXlib's tree at a revision or digest other than the lock's, section 4), `revision-conflict`, `lock-limit`; for packages, and for the workspace of MIR's programs with its one entry, STXlib's (section 4) |
 | Build, as MANIFEST.md 4 | `unsupported-target`, `empty-for-target`, `compile-failed`, `outside-view`, `generate-failed`, `generate-output-missing`, `generate-output-extra`, `archive-failed`, `import-library-failed`, `link-failed`, `test-failed`, and the new `test-timeout` |
@@ -1176,9 +1181,11 @@ Every effect a fragment can have is visible at a named place in the manifest: a 
 
 **Display convention.** Each canonical document below is shown with line breaks between tokens. Removing every LF byte gives the exact canonical bytes, because no canonical string contains LF. The bytes were derived by hand from this specification. **No canonical bytes in any example of this section are authoritative until the reader has produced them**: the reader must regenerate them, the conformance corpus records its output, and where the two differ the reader's output is checked against this specification and the example corrected. Identities were not computed.
 
-### 7.1 MIR.Core: `mir/core/mir.toml`, converted from today's `mir/core/mir.manifest` by section 9
+### 7.1 MIR.Core: `mir/core/mir.toml`, converted from an earlier revision of `mir/core/mir.manifest` by section 9
 
-**Illustrative of the conversion only.** This example shows what section 9 does to a real line-syntax manifest. It is not MIR.Core's manifest: under FOUNDATION.md, MIR.Core's contents change (its `memory`, `containers`, `text`, `simd`, `hash`, `thread` and `os` facilities become contributions to STXlib, and what remains is `number`, `cli`, `test`, `finding` and the identity rules, rewritten onto STXlib's types), so the targets below will not survive as written. It enters the conformance corpus only as a conversion case, with the input it was converted from. For the same reason it holds no use of STXlib; a program's `uses` of STXlib is shown in 7.4.
+**An earlier revision.** The input of this example is an earlier revision of MIR.Core's manifest: it has a `tool core` block and a last lead comment that today's `mir/core/mir.manifest` lacks. The conversion's authoritative case is the corpus's `converted/core.toml` in MIR.Boot's tree (10.4), whose bytes replace this example when the reader produces them.
+
+**Illustrative of the conversion only.** This example shows what section 9 does to a real line-syntax manifest. It is not MIR.Core's manifest: under FOUNDATION.md, MIR.Core's contents change (its `memory`, `containers`, `text`, `simd`, `hash`, `thread` and `os` facilities become contributions to STXlib, and what remains is `number`, `cli`, `test`, `finding` and the identity rules, rewritten onto STXlib's types), so the targets below will not survive as written. It enters the conformance corpus only as a conversion case, `converted/core.toml` (above), with the input it was converted from. For the same reason it holds no use of STXlib; a program's `uses` of STXlib is shown in 7.4.
 
 The converter copies comments byte for byte, so the first comment still says "version 1" and needs one hand edit.
 
@@ -1441,7 +1448,7 @@ Canonical JSON:
 {"path":"tools/command_test.cpp"}],"uses":[{"ref":"base"},{"ref":"os"},{"ref":"memory"},{"ref":"containers"},{"ref":"text"},{"ref":"simd"},{"ref":"hash"},{"ref":"finding"},{"ref":"thread"},{"ref":"cli"},{"ref":"test"}]}]}
 ```
 
-The model is the one the line syntax gives today. Every block's records were already grouped in the order of 3.12 (headers, sources, links, link words, parents or uses), so every epoch of Core is unchanged by the conversion. The two `-nostdlib` words cannot be merged in `mir-program`, because a condition there is a single value.
+The model is the one the line syntax gives for that revision. Every block's records were already grouped in the order of 3.12 (headers, sources, links, link words, parents or uses), so every epoch of Core is unchanged by the conversion. The two `-nostdlib` words cannot be merged in `mir-program`, because a condition there is a single value.
 
 ### 7.2 A small application on GUI.Forms
 
@@ -1630,6 +1637,8 @@ What happens:
 
 ## 9. Conversion from `mir.manifest` line syntax to `mir.toml`
 
+Section 9 converts what the line syntax can say. The line syntax has no literals for a `generate` step (step 8 below), so a step needing literals, an `@epochs` step among them, is written in the TOML form and is not a conversion.
+
 The converter reads a manifest that is valid under MANIFEST.md's line syntax and writes LF-terminated output:
 
 1. Write `format = 1` and one blank line.
@@ -1781,7 +1790,7 @@ There is one corpus, `mir/boot/manifest-conformance/`. It holds:
 - **valid manifests**, each with its expected canonical bytes and its manifest identity (2.6) in 64 lower-case hex digits;
 - **invalid manifests**, each with its expected error line (1.5) and the `ErrorKind` of its record;
 - **canonical documents**: valid locks, fragments and distillates, and invalid ones with their `not-canonical` position, covering each step of 2.7, and with their `lock-invalid`, `fragment-invalid` or `distillate-invalid` line for an unknown or missing member or a wrong type;
-- **conversion cases**: a line-syntax manifest and the `mir.toml` section 9 writes from it, of which 7.1 is the first.
+- **conversion cases**: a line-syntax manifest and the `mir.toml` section 9 writes from it, of which `converted/core.toml` is the first; 7.1 shows an earlier revision of that case.
 
 It covers every error class, every detection point of 1.5, every row of the order in 3.14 and every step of 2.7.
 - The one reader must reproduce every case byte for byte: canonical bytes, identity, error line and kind. It does so on every system the builder runs on (Linux, macOS and Windows, x86-64 and AArch64), and the results are compared by bytes.
@@ -1896,6 +1905,18 @@ It covers every error class, every detection point of 1.5, every row of the orde
 103. Conventional trees count in 3.6's refusal of overlapping trees, the check that includes them being in layer 3 over the canonical document, reported at the target's `[[target]]` header: the Coordinator's ruling (section 13, former item 30), since they exist only after normalization.
 104. Two trees whose directories are equal or nested only under ASCII case folding are `path-case-collision`: the Coordinator's ruling (former item 30), as literal paths are.
 105. In P1 step 4, among written trees, the tree check stands after the comparison of literal paths: the Coordinator's ruling (former item 30), because a literal repeat is the more specific error.
+106. An undeclared qualifier in a reference, and a profile's `dependencies` key naming neither a dependency nor a member, are `unknown-dependency`, found in layer 3, and P1 step 2 no longer lists the class: the Coordinator's ratification of the implementer's reading, since the reader sees one manifest's bytes and only the engine knows the workspace's members (3.3).
+107. Section 9 converts what the line syntax can say, and a step needing literals, an `@epochs` step among them, is written in the TOML form and is not a conversion: the Coordinator's ratification, since the line syntax has no literals for a `generate` step.
+108. 7.1 shows an earlier revision of MIR.Core's manifest, and the conversion's authoritative case is the corpus's `converted/core.toml` in MIR.Boot's tree, whose bytes replace the example when the reader produces them: the Coordinator's ratification, since the example has a `tool core` block and a last lead comment that today's file lacks.
+109. `canonical-too-large` is unreachable for a manifest under format 1's limits and stays a class, reachable for a fragment or a distillate, with no manifest case in the corpus: the Coordinator's ratification, since a text of at most 1,048,576 bytes within the schema's counts cannot normalize to more than 16,777,216 bytes, as `string-too-long` is unreachable in the syntax.
+110. A Git dependency with none of `branch`, `tag` and `rev` is `missing-key` naming `branch`, the first of the three, and with two is `conflicting-keys` at the later key: the Coordinator's ratification, since "exactly one is required" named both classes and neither key nor position.
+111. Repeated run names of one test, two unnamed runs included, are `duplicate-value`: the Coordinator's ratification, since distinct names were required and no class was named.
+112. A `when` feature value of the wrong type, or naming a value the feature does not declare, is `bad-condition`, found in P1: the Coordinator's ratification, since the reader knows a feature's type and values only from `[features]`.
+113. `source-in-include` applies in packages as in `mir-program`: the Coordinator's ratification, since the class was stated only among `mir-program`'s rules.
+114. Canonical key order governs the order of C7's checks and of P1 step 4's walk: the Coordinator's ratification, since neither order was stated and the corpus fixes the first error.
+115. An input named twice in one `generate` step is `duplicate-path`: the Coordinator's ratification, since 3.9 named the class and P1 step 4 did not check it.
+116. In `mir-program`, a step owned by a target that is not a library is `unowned-output`: the Coordinator's ratification, since 3.12 requires a library as owner and named no class for another owner.
+117. In a workspace manifest, any section other than those its schema names is `unknown-section`: the Coordinator's ratification, since 3.2 admitted only three sections there and named no class for the rest.
 
 ## 12. Changes from the draft
 
@@ -2017,6 +2038,22 @@ The grammar (1.2, 1.3), the bounds, the error classes and their order (1.5, 3.14
 - 10.1: the one reader also reads the policy table.
 - 11: decisions 15 and 77 changed; decisions 94 to 105 added.
 - 13: item 30 removed as settled; items 23 and 29 settled the same day: the refusal's class is `revision-unreachable`; the table has four phases and no link phase; a single value in a row's `when` is a one-element array; the forbidden words are stated by prefix.
+
+**Changed by the Coordinator's ratification on 2026-12-24 of the implementer's readings, where the specification was silent or wrong:**
+- 2.5: `canonical-too-large` is unreachable for a manifest under format 1's limits, reachable for a fragment or a distillate, with no manifest case in the corpus.
+- 3.1: an undeclared qualifier is `unknown-dependency`, found in layer 3.
+- 3.2: in a workspace manifest any section but `format`, `workspace` and `profile` is `unknown-section`.
+- 3.5: a Git dependency with none of `branch`, `tag` and `rev` is `missing-key` naming `branch`; with two, `conflicting-keys` at the later key.
+- 3.6: `source-in-include` in packages as in `mir-program`.
+- 3.7: a `when` feature value of the wrong type, or naming an undeclared value, is `bad-condition`, found in P1.
+- 3.9: repeated run names, two unnamed runs included, are `duplicate-value`.
+- 3.10 and 3.12: a `mir-program` step owned by a target that is not a library is `unowned-output`; 3.12's `source-in-include` points to 3.6.
+- 3.14: step 1's `unknown-section` in a workspace manifest; C7's checks in canonical key order, and `source-in-include` in every kind; the dependency entry's `missing-key` and `conflicting-keys`; P1 step 2 no longer lists `unknown-dependency` and gains the feature value's `bad-condition` after `unknown-feature`; P1 step 4's walk in canonical key order, with an input named twice in one step as `duplicate-path`; the layer-3 paragraph gains the undeclared qualifier; the meanings of `unknown-section`, `bad-condition`, `duplicate-value`, `source-in-include`, `unknown-dependency`, `unowned-output`, `duplicate-path` and `canonical-too-large`.
+- 3.15: the package group gains `unknown-dependency`.
+- 7.1: its heading and a note: an earlier revision of MIR.Core's manifest, the authoritative case being the corpus's `converted/core.toml`.
+- 9: what the conversion covers; a step needing literals is written in the TOML form.
+- 10.4: the first conversion case is `converted/core.toml`.
+- 11: decisions 106 to 117 added.
 
 ## 13. Open
 
