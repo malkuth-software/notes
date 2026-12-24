@@ -289,7 +289,7 @@ Documentation of all of STX.Build in GUI.Forms' documentation style, built as a 
 | | Milestone | Reached when |
 |---|---|---|
 | M1 | A program runs | one `mir` command takes a C program through every compiler program at tier 0 and it runs on the NUC |
-| M2 | MIR compiles MIR | stages 2 and 3 are identical on Linux x86-64; early, because the MIR dialect needs no library header |
+| M2 | MIR compiles MIR | stages 2 and 3 are identical on Linux x86-64; after M3, because MIR is written on STXlib (FOUNDATION.md) |
 | M3 | The libraries compile | libc++ as used, STXlib and stx build and pass their tests |
 | M4 | GUI.Forms compiles | GUI.Forms and its tests build on the NUC and run after every MIR commit |
 | | Then, in the owner's order | documentation (4.30); STX.Build's own repository moves onto STX.Build; continual improvement |
@@ -332,7 +332,7 @@ At most 100 agents work at one time, integrators and coders together. A seat is 
 The owner: "We are not finished until the entire compiler and its supporting infrastructure are able to be reconstructed from a specified seed, including the ability to compile itself, reproduce its own executable under identical conditions, and establish independence from the toolchain it originally replaced."
 
 1. From the published seed and the repository alone, one command builds stage 1, stage 2 and stage 3 on a fresh store, and stages 2 and 3 are identical bytes, on each host.
-2. Stage 2 built from the GCC witness equals stage 2 built from the seed.
+2. *Removed by the owner's ruling of 2026-12-24 (FOUNDATION.md, ruling 35).* The seed is the Clang 23.1.7 toolchain the owner already ships, with STXlib; no second compiler witnesses the build, no other configuration is supported, and once MIR compiles itself MIR may require MIR.
 3. With every Clang and LLVM program removed from the machine, stage 2 rebuilds MIR, STXlib, stx and GUI.Forms, and their tests pass.
 4. A clean machine attaches a published distillate and has STX.Build with a GUI.Forms cache in minutes, and builds a GUI.Forms application in a few more.
 
