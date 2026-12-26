@@ -1,0 +1,18 @@
+{
+  "artifact_bytes": 1900086,
+  "artifacts": 56,
+  "comparisons": 53,
+  "cross_reads": 8,
+  "drivers": {
+    "portman": "063a2fd0afa1b4a58c3825a6de9f75f4e162d09d2bb11f55c1b4d4c4f23b457e",
+    "stock": "a6a57ad7398c3cb79c7a297c14c34ce7f6d3fd914a4ec3ecfe9e183499272536"
+  },
+  "expected_rejections": 28,
+  "failures": {},
+  "fixtures": "e2a2573de04eaa53d20732fc7787228899d5384bebe016e5f345e2b4f17e706f",
+  "harness": "7e5199a86c4cf51b8665a95b50bc14493cc3f6b372eed0918614f0f2669bc60f",
+  "invocations": 98,
+  "passed": true,
+  "resources": "6f0da4f4f36220a90b48ebd01ade9f7a507a7c58a4383a678d5e0f77334b41de",
+  "stream_bytes": 43462
+}
