@@ -17,3 +17,21 @@ The compilation database listed 4,788 entries. Ninja completed 3,555 steps. The 
 ## Integrated sources
 
 The [first candidate](https://github.com/malkuth-software/stx_build/commit/0b2533eb01485d6a0ddcf5086cfde6ecb37328c4) combines seven changes derived from earlier repeated-read studies, five front-end changes including the STXlib physical line scanner, and three LLVM changes. The separately supplied function-order file is optional. The source-only comparison keeps placement and profile guidance off. The STXlib fork starts at `2707e8038d01bd3ae8883514b607f138d9996a8b`.
+
+## First candidate construction · 26 December 2026
+
+All 15 selected changes applied. The seeded release build completed 3,556 of 3,556 Ninja steps, including the new physical line scanner. The build log had no compiler warnings. The executable retained the external token annotation predicate and contained the hidden line-batch function. Its dynamic dependencies were libc++ and libSystem. The separately built STXlib service does not form part of this first binary.
+
+| Product or input | SHA-256 |
+|---|---|
+| Verified stock source inventory under the common recipe | `93506001d26d99099a3dd30befef3f2654d80ff224d4ef8564d89cd501bb953c` |
+| Candidate LLVM source inventory under the common recipe | `20d01d880233406384dd6b56606ed669e4fe9bbb82a523f44410e88e6926b7b0` |
+| clang-23 | `063a2fd0afa1b4a58c3825a6de9f75f4e162d09d2bb11f55c1b4d4c4f23b457e` |
+| llc | `ace441e214e88c7c6dd3da6004b2bcafb389e3134095bff731a992a214b98da2` |
+| lld | `2ffb5c4b21b7c217cfef19f6f5cbfdffd436da5cefcf0d7b8e5468f9c08787dd` |
+
+The seed was the same Homebrew compiler used for the reference construction. Neither elapsed construction time measures Clang3 compiling Clang. The additional link input, changed headers and clean compiler construction are intentionally different workloads.
+
+### Scanner checks
+
+Compiled the [line oracle](https://github.com/malkuth-software/stx_build/blob/0b2533eb01485d6a0ddcf5086cfde6ecb37328c4/portman/tests/lines.cpp) in C++20 and the [identifier oracle](https://github.com/malkuth-software/stx_build/blob/0b2533eb01485d6a0ddcf5086cfde6ecb37328c4/portman/tests/identifiers.cpp) in C++17. Each ran once with native Arm64 lanes and once with the scalar fallback, both at O3 and at O1 with address and undefined-behavior sanitizers, frame pointers and recovery disabled. All eight executables exited successfully. Each line run checked 343,655 cases over 686,897 calls. The identifier test varied every byte in every lane at every alignment and every 16-bit termination mask. These checks concern the component algorithms alone.
