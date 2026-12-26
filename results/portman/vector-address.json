@@ -1,0 +1,27 @@
+{
+  "changed": [
+    "llvm/include/llvm/ADT/SmallVector.h"
+  ],
+  "compiler": "426b6fe37483bdbc7823d926ba4fa453f26484bd0243255a196364ad896a8c47",
+  "expected": [
+    0,
+    3,
+    0
+  ],
+  "headers": [
+    "1d1c263994f04cbb3130822d1ca22f4ae432eb3194eefce6f73fca00db3db144",
+    "2560c6b3289983e8297c2873860e3df519cc1e80fb6240800bad8e10df6b00eb",
+    "29e1cbea26ba1fe298786fabda5536e9390d1afcd6fc8179e45d0dfd864b2264"
+  ],
+  "observed": [
+    0,
+    3,
+    0
+  ],
+  "order": [
+    "stock",
+    "superseded",
+    "corrected"
+  ],
+  "test": "33164804ad55882bf0ccefd3d0301f2fe1113104b2a7a3a65016ff34556d78f7"
+}

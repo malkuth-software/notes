@@ -1,0 +1,106 @@
+{
+  "action": "self",
+  "driver_sha256": {
+    "B": "a6a57ad7398c3cb79c7a297c14c34ce7f6d3fd914a4ec3ecfe9e183499272536"
+  },
+  "jobs": 4,
+  "resources_sha256": "6f0da4f4f36220a90b48ebd01ade9f7a507a7c58a4383a678d5e0f77334b41de",
+  "schedule": "BS",
+  "source_kind": "stock",
+  "source_sha256": "93506001d26d99099a3dd30befef3f2654d80ff224d4ef8564d89cd501bb953c",
+  "target_order_sha256": null,
+  "target_profile_sha256": null,
+  "targets": [
+    "clang",
+    "llc",
+    "lld",
+    "clang-resource-headers"
+  ],
+  "trials": [
+    {
+      "by_type": {
+        "header": 320,
+        "include": 222,
+        "json": 2,
+        "library": 117,
+        "module_map": 1,
+        "object": 2881,
+        "other": 7,
+        "precompiled_header": 5,
+        "template": 1,
+        "tools": 15
+      },
+      "child_system_s": 70.28673,
+      "child_user_s": 1909.826372,
+      "commands": 4788,
+      "commands_sha256": "0cf7c31796787c142b6a912fcf7ac9076777196f1b265b70fd2a7ee4cf1d771c",
+      "configure_ns": 16524182583,
+      "different": 0,
+      "driver_sha256": "a6a57ad7398c3cb79c7a297c14c34ce7f6d3fd914a4ec3ecfe9e183499272536",
+      "entries": 3571,
+      "exit": 0,
+      "foreign_observations": 0,
+      "graph_sha256": "05513c6fec732b3af820a4ee4954766b608e07ba7ca273db40338c4f684036f5",
+      "local_child_samples": 104,
+      "local_samples": 104,
+      "logged": 4116,
+      "longest_gap_ns": 5039321083,
+      "manifest_sha256": "760b28b861f5765cf20ed0daf0ff503a03918e07c06e71b527a4f2a31aef8872",
+      "missed_samples": 0,
+      "ninja_ns": 523029382542,
+      "number": 1,
+      "products": {
+        "clang-23": "ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c",
+        "llc": "acc90ee0d6b1d45cf16a5aebc1b56bb859aae4b7e8bf37a17dffc341daf4756c",
+        "lld": "9b1efc2805d0e71aafa3af5eb57edbd27c9450bcf4472800f9ecc81fd30ba914"
+      },
+      "quiet": true,
+      "role": "B",
+      "samples": 106,
+      "untrained_tool_warnings": 0
+    },
+    {
+      "by_type": {
+        "header": 320,
+        "include": 222,
+        "json": 2,
+        "library": 117,
+        "module_map": 1,
+        "object": 2881,
+        "other": 7,
+        "precompiled_header": 5,
+        "template": 1,
+        "tools": 15
+      },
+      "child_system_s": 69.891179,
+      "child_user_s": 1907.944279,
+      "commands": 4788,
+      "commands_sha256": "0cf7c31796787c142b6a912fcf7ac9076777196f1b265b70fd2a7ee4cf1d771c",
+      "configure_ns": 14001729792,
+      "different": 0,
+      "driver_sha256": "ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c",
+      "entries": 3571,
+      "exit": 0,
+      "foreign_observations": 0,
+      "graph_sha256": "05513c6fec732b3af820a4ee4954766b608e07ba7ca273db40338c4f684036f5",
+      "local_child_samples": 109,
+      "local_samples": 109,
+      "logged": 4116,
+      "longest_gap_ns": 5039349958,
+      "manifest_sha256": "760b28b861f5765cf20ed0daf0ff503a03918e07c06e71b527a4f2a31aef8872",
+      "missed_samples": 0,
+      "ninja_ns": 549275060584,
+      "number": 2,
+      "products": {
+        "clang-23": "ed42a3dd35f4ed332e5645eab2031860dcb39e49fa488e386cce3d22e061655c",
+        "llc": "acc90ee0d6b1d45cf16a5aebc1b56bb859aae4b7e8bf37a17dffc341daf4756c",
+        "lld": "9b1efc2805d0e71aafa3af5eb57edbd27c9450bcf4472800f9ecc81fd30ba914"
+      },
+      "quiet": true,
+      "role": "S",
+      "samples": 111,
+      "untrained_tool_warnings": 0
+    }
+  ],
+  "verdict": "fixed_point"
+}
