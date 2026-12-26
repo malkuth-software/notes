@@ -30,3 +30,9 @@ New Portman code follows the [house style](https://github.com/malkuth-software/n
 ## Independent products
 
 [D03 investigation](components-research.md) and [the standalone frontend and assembler](components-design.md) define the first executable boundaries. The [service contract](service.md) covers calls, outcomes, isolation and the limits of persistent state. Qualification of each separate entry is independent of the monolithic compiler proof.
+
+## Build systems and downstream applications
+
+The [downstream comparison](dogfood-research.md) exercises the compiler on STXlib, stx and GUI.Forms at independent, mutually compatible pins. Preserve each project's own dependency graph and verify its real targets under both drivers. Label unavailable configurations explicitly.
+
+The [native launcher investigation](driver-research.md) and [build-session design](driver-design.md) address ordinary parallel build calls. The launcher keeps the real compiler visible to the build system and serves opted-in batch work through a run-scoped local controller. Its costs need independent measurements. A compiler speedup in direct mode says nothing about the effect of taking this additional route.
