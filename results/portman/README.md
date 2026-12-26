@@ -41,3 +41,24 @@ Compiled the [line oracle](https://github.com/malkuth-software/stx_build/blob/0b
 The [behavioral oracle](https://github.com/malkuth-software/stx_build/blob/c2458f2e378189f99b554580213b210e64805df6/portman/behavior.py) ran 98 invocations with the two seed-built drivers identified above. It checked expected behavior on each side as well as comparing the two. All 53 comparisons matched and all 28 expected rejection cases were rejected as specified. The [machine record](behavior0.json) covers 56 artifacts and eight cross-reads. Both compilers read precompiled headers and C++20 modules written by either compiler. Tests included diagnostics, argument expansion, driver modes, dependencies and code generation for AArch64 and x86-64. These tests do not cover the entire language or all host configurations.
 
 The [static library consumer](https://github.com/malkuth-software/stx_build/blob/c2458f2e378189f99b554580213b210e64805df6/portman/tests/base.cpp) also ran successfully with stock headers and libraries, candidate headers and libraries, and stock headers against the candidate libraries. This checks the tested token symbol and vector operations. It does not establish compatibility with every plugin.
+
+### Unit suites and repeatability
+
+The [test correction](https://github.com/malkuth-software/stx_build/commit/8970f17) replaced an invalid call to Module::front with a checked dereference of its first iterator. The first unit build had failed to compile that test. The new [source verification](verified-change.json) changes just that test file. The compiler implementation remains the one built above.
+
+The [complete rerun](summary.json) of the four affected suites reported the counts below. The eight Portman-specific tests were also run as a focused group. They are included in the complete counts.
+
+| Suite | Passed | Skipped | Disabled | Portman tests |
+|---|---:|---:|---:|---:|
+| LLVM ADT | 2,152 | 0 | 3 | 1 |
+| LLVM IR | 875 | 0 | 0 | 2 |
+| Clang Basic | 116 | 3 | 0 | 3 |
+| Clang combined | 27,143 | 8 | 6 | 2 |
+| Total | 30,286 | 11 | 9 | 8 |
+
+Two earlier runs require separate treatment.
+
+1. The supervisor supplied a private module-cache path. The upstream [default-path test](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/unittests/Driver/ModuleCacheTest.cpp#L20-L26) expects a path with the default suffix. The driver used the supplied path verbatim. Unsetting the override and isolating the home directory made that test pass unchanged.
+2. The next run reported a different inferred indentation for an event in [TimeProfilerTest.ConstantEvaluationC99](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/unittests/Support/TimeProfilerTest.cpp#L590-L609). The fixture [infers nesting](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/clang/unittests/Support/TimeProfilerTest.cpp#L168-L244) from endpoints quantized to microseconds. Two spans can appear nested when their boundaries round together. A passing full rerun does not resolve that ambiguity.
+
+We linked the same unmodified profiler test against each library set, then ran four groups of 1,000 repetitions in stock, Portman, Portman, stock order. Stock failed 882 and 905 times, or 1,787 of 2,000. Portman failed 882 and 896 times, or 1,778 of 2,000. [Counts](clock.json) and [observed trace variants](trace-shapes.json) show both shapes on both binaries. This establishes a repeatability issue shared with the reference. The repeated test fails frequently and is unsuitable as a stand-alone equivalence test.

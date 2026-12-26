@@ -1,0 +1,30 @@
+{
+  "case": "TimeProfilerTest.ConstantEvaluationC99",
+  "groups": [
+    {
+      "failed": 882,
+      "observed_diff": 124,
+      "side": "A",
+      "trials": 1000
+    },
+    {
+      "failed": 882,
+      "observed_diff": 140,
+      "side": "B",
+      "trials": 1000
+    },
+    {
+      "failed": 896,
+      "observed_diff": 136,
+      "side": "B",
+      "trials": 1000
+    },
+    {
+      "failed": 905,
+      "observed_diff": 145,
+      "side": "A",
+      "trials": 1000
+    }
+  ],
+  "source": "88ebe5eea02bde9b0a441510269a34ec4de956bf070563e315843bd722ecb125"
+}

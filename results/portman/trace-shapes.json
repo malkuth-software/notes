@@ -1,0 +1,18 @@
+{
+  "sample-1-A.log": {
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| | | | isIntegerConstantExpr (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 758,
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | isIntegerConstantExpr (<test.c:3:18>)\\n| | | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 124
+  },
+  "sample-2-B.log": {
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| | | | isIntegerConstantExpr (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 742,
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | isIntegerConstantExpr (<test.c:3:18>)\\n| | | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 140
+  },
+  "sample-3-B.log": {
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| | | | isIntegerConstantExpr (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 760,
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | isIntegerConstantExpr (<test.c:3:18>)\\n| | | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 136
+  },
+  "sample-4-A.log": {
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| | | | isIntegerConstantExpr (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 760,
+    "\"\\nExecuteCompiler\\n| Frontend (test.c)\\n| | ParseDeclarationOrFunctionDefinition (test.c:2:1)\\n| | | isIntegerConstantExpr (<test.c:3:18>)\\n| | | | EvaluateKnownConstIntCheckOverflow (<test.c:3:18>)\\n| PerformPendingInstantiations\\n\"": 145
+  }
+}
