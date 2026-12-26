@@ -75,8 +75,11 @@ Candidate 3, with this profile:
   (`FT_LOAD_TARGET_LIGHT | FT_LOAD_FORCE_AUTOHINT`), grayscale
   (`FT_RENDER_MODE_NORMAL`), no stem darkening, no outline widening.
 - **Blending:** coverage composited in sRGB values, gamma 1.0, using one
-  arithmetic that every host implements bit-identically (Skia's raster blit is
-  the reference; the Windows DIB compositor matches it, tested byte for byte).
+  arithmetic that every host implements bit-identically: the shared composite
+  (stx_skia's blit kernels, integer, each channel rounded once by 255). The CPU
+  raster blends everything it draws with it, text and every other operation,
+  on a window's frame batch and on its immediate path (a framebuffer, a
+  group's layer) alike, so one call gives the same bytes on either.
 - **Glyph memory:** rasterized glyph runs are kept with the retained command
   (`RetainedDrawCache`), released with its display chunk; no global cache or
   eviction policy unless measured memory requires one.
