@@ -46,7 +46,7 @@ The [static library consumer](https://github.com/malkuth-software/stx_build/blob
 
 The [test correction](https://github.com/malkuth-software/stx_build/commit/8970f17) replaced an invalid call to Module::front with a checked dereference of its first iterator. The first unit build had failed to compile that test. The new [source verification](verified-change.json) changes just that test file. The compiler implementation remains the one built above.
 
-The [complete rerun](summary.json) of the four affected suites reported the counts below. The eight Portman-specific tests were also run as a focused group. They are included in the complete counts.
+[All three suite runs](unit-counts.json) are retained. The [complete rerun](summary.json) of the four affected suites reported the counts below. The eight Portman-specific tests were also run as a focused group. They are included in the complete counts.
 
 | Suite | Passed | Skipped | Disabled | Portman tests |
 |---|---:|---:|---:|---:|

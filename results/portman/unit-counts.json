@@ -1,0 +1,96 @@
+{
+  "unit1": {
+    "ADTTests-all": {
+      "disabled": 3,
+      "passed": 2152,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    "AllClangUnitTests-all": {
+      "disabled": 6,
+      "passed": 27142,
+      "failed": 1,
+      "skipped": 8,
+      "failures": [
+        "DriverModuleCacheTest.GetTargetAndMode"
+      ]
+    },
+    "BasicTests-all": {
+      "disabled": 0,
+      "passed": 116,
+      "failed": 0,
+      "skipped": 3,
+      "failures": []
+    },
+    "IRTests-all": {
+      "disabled": 0,
+      "passed": 875,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    }
+  },
+  "unit2": {
+    "ADTTests-all": {
+      "disabled": 3,
+      "passed": 2152,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    "AllClangUnitTests-all": {
+      "disabled": 6,
+      "passed": 27142,
+      "failed": 1,
+      "skipped": 8,
+      "failures": [
+        "TimeProfilerTest.ConstantEvaluationC99"
+      ]
+    },
+    "BasicTests-all": {
+      "disabled": 0,
+      "passed": 116,
+      "failed": 0,
+      "skipped": 3,
+      "failures": []
+    },
+    "IRTests-all": {
+      "disabled": 0,
+      "passed": 875,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    }
+  },
+  "unit3": {
+    "ADTTests-all": {
+      "disabled": 3,
+      "passed": 2152,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    "AllClangUnitTests-all": {
+      "disabled": 6,
+      "passed": 27143,
+      "failed": 0,
+      "skipped": 8,
+      "failures": []
+    },
+    "BasicTests-all": {
+      "disabled": 0,
+      "passed": 116,
+      "failed": 0,
+      "skipped": 3,
+      "failures": []
+    },
+    "IRTests-all": {
+      "disabled": 0,
+      "passed": 875,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    }
+  }
+}
